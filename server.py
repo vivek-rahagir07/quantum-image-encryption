@@ -10,14 +10,11 @@ import sys
 import webbrowser
 from pathlib import Path
 
-
 WEB_DIR = Path(__file__).parent / "web"
 
-
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, format: str, *args) -> None:  # noqa: A002
+    def log_message(self, format: str, *args) -> None:
         pass
-
 
 def _is_port_free(port: int) -> bool:
     for host in ("127.0.0.1", "::1"):
@@ -30,7 +27,6 @@ def _is_port_free(port: int) -> bool:
         except OSError:
             pass
     return True
-
 
 def serve(port: int = 8765, open_browser: bool = False) -> None:
     handler = functools.partial(QuietHandler, directory=str(WEB_DIR))
@@ -50,7 +46,6 @@ def serve(port: int = 8765, open_browser: bool = False) -> None:
         except OSError:
             continue
     raise RuntimeError(f"Could not bind any port in {port}..{port + 19}")
-
 
 if __name__ == "__main__":
     open_flag = "--open" in sys.argv

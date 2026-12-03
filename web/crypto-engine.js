@@ -1,9 +1,3 @@
-/* ==========================================================================
-   Quantum-Inspired FRQI Image Encryption Engine (Client-Side Simulation)
-   Mirrors the Python 50-digit Decimal engine using 32-digit BigInt fixed-point
-   arithmetic so 1e-10 perturbations at x0 = 0.5 never collapse in float64.
-   ========================================================================== */
-
 (function (global) {
   "use strict";
 
@@ -56,7 +50,7 @@
   }
 
   function seedToOffsetScaled(seed) {
-    // Deterministic 64-bit mixing -> fraction in [0.03125, 0.40125]
+
     let h = 0xcbf29ce484222325n;
     const str = "frqi-perm-seed:" + String(seed);
     for (let i = 0; i < str.length; i++) {
@@ -206,7 +200,6 @@
     const { permSeq, diffSeq } = generateKeystreams(n, key);
     const { pauliMask, ryPhase, k1, k2, k3, k4, iv1, iv2 } = deriveKeys(diffSeq, n);
 
-    // Quantum-inspired Pauli-X + Ry rotation on FRQI angles
     const rotatedTheta = new Float64Array(n);
     const rotatedBytes = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
@@ -218,14 +211,12 @@
       rotatedTheta[i] = (Math.PI * rotLvl) / 255.0;
     }
 
-    // Chaotic permutation
     const perm = argsortFloat64(permSeq);
     const permuted = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       permuted[i] = rotatedBytes[perm[i]];
     }
 
-    // Forward + Backward bidirectional chaotic diffusion
     const pass1 = new Uint8Array(n);
     let prev = iv1;
     for (let i = 0; i < n; i++) {
@@ -262,7 +253,6 @@
     const { permSeq, diffSeq } = generateKeystreams(n, key);
     const { pauliMask, ryPhase, k1, k2, k3, k4, iv1, iv2 } = deriveKeys(diffSeq, n);
 
-    // Reverse backward diffusion
     const pass1 = new Uint8Array(n);
     let nxt = iv2;
     for (let i = n - 1; i >= 0; i--) {
@@ -271,7 +261,6 @@
       nxt = cur;
     }
 
-    // Reverse forward diffusion
     const undiffused = new Uint8Array(n);
     let prev = iv1;
     for (let i = 0; i < n; i++) {
@@ -280,14 +269,12 @@
       prev = cur;
     }
 
-    // Inverse permutation
     const perm = argsortFloat64(permSeq);
     const unpermuted = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       unpermuted[perm[i]] = undiffused[i];
     }
 
-    // Invert Ry + Pauli-X on FRQI angles
     const recoveredTheta = new Float64Array(n);
     const decrypted = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
@@ -418,7 +405,6 @@
     const mse = sq / n;
     const psnr = mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse);
 
-    // Blockwise 8x8 SSIM (matching Wang et al. formula)
     const c1 = (0.01 * 255) ** 2;
     const c2 = (0.03 * 255) ** 2;
     let ssimSum = 0;

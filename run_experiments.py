@@ -34,10 +34,8 @@ from quantum_crypto import (
     npcr_uaci,
 )
 
-
 RESULTS_DIR = Path(__file__).parent / "results"
 FIGURES_DIR = RESULTS_DIR / "figures"
-
 
 def _json_safe(obj):
     if isinstance(obj, float):
@@ -52,7 +50,6 @@ def _json_safe(obj):
         return [_json_safe(v) for v in obj]
     return obj
 
-
 def run_all_experiments(sample_name: str = "cameraman") -> dict:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
@@ -60,31 +57,25 @@ def run_all_experiments(sample_name: str = "cameraman") -> dict:
     img = get_sample_image(sample_name)
     base_key = ChaosKey(x0=0.5, r=3.99, seed=42, mode="logistic")
 
-    # Encrypt baseline
     enc = encrypt_image(img, base_key)
     plain_metrics = compute_cipher_metrics(img)
     cipher_metrics = compute_cipher_metrics(enc.cipher, elapsed_ms=enc.elapsed_ms)
 
-    # Experiment 1: Correct key
     dec_ok = decrypt_image(enc.cipher, base_key)
     rec_ok = compute_recovery_metrics(img, dec_ok.decrypted, elapsed_ms=dec_ok.elapsed_ms)
 
-    # Experiment 2: Wrong x0 (+1e-10)
     key_bad_x0 = base_key.with_delta(dx0="1e-10")
     dec_bad_x0 = decrypt_image(enc.cipher, key_bad_x0)
     rec_bad_x0 = compute_recovery_metrics(img, dec_bad_x0.decrypted, elapsed_ms=dec_bad_x0.elapsed_ms)
 
-    # Experiment 3: Wrong r (+1e-10)
     key_bad_r = base_key.with_delta(dr="1e-10")
     dec_bad_r = decrypt_image(enc.cipher, key_bad_r)
     rec_bad_r = compute_recovery_metrics(img, dec_bad_r.decrypted, elapsed_ms=dec_bad_r.elapsed_ms)
 
-    # Experiment 4: Different permutation seed
     key_bad_seed = base_key.with_delta(seed=43)
     dec_bad_seed = decrypt_image(enc.cipher, key_bad_seed)
     rec_bad_seed = compute_recovery_metrics(img, dec_bad_seed.decrypted, elapsed_ms=dec_bad_seed.elapsed_ms)
 
-    # Experiment 5: Parameter sweep across r values
     r_values = [2.80, 3.20, 3.50, 3.60, 3.70, 3.80, 3.90, 3.95, 3.99, 3.999]
     sweep_results = []
     sweep_ciphers = {}
@@ -93,7 +84,6 @@ def run_all_experiments(sample_name: str = "cameraman") -> dict:
         enc_r = encrypt_image(img, k_r)
         cm = compute_cipher_metrics(enc_r.cipher, elapsed_ms=enc_r.elapsed_ms)
         pm_perm = compute_cipher_metrics(enc_r.permuted)
-        # Measure chaotic keystream diversity (quantized 8-bit sequence entropy)
         from quantum_crypto.chaos import generate_logistic_sequence
         from quantum_crypto.metrics import information_entropy
         ks_bytes = (np.floor(generate_logistic_sequence(4096, 0.5, rv, 250) * 1e9).astype(np.int64) % 256).astype(np.uint8)
@@ -115,13 +105,11 @@ def run_all_experiments(sample_name: str = "cameraman") -> dict:
         })
         sweep_ciphers[rv] = enc_r.cipher
 
-    # Experiment 6: One-pixel change differential attack
     img_mod = img.copy()
     img_mod[64, 64] = np.uint8((int(img_mod[64, 64]) + 1) % 256)
     enc_mod = encrypt_image(img_mod, base_key)
     diff_metrics = npcr_uaci(enc.cipher, enc_mod.cipher)
 
-    # Also test Quantum Logistic Map mode (Wang et al. 2022)
     q_key = ChaosKey(x0=0.5, r=3.99, seed=42, mode="quantum_logistic", beta=4.5)
     q_enc = encrypt_image(img, q_key)
     q_dec = decrypt_image(q_enc.cipher, q_key)
@@ -150,7 +138,6 @@ def run_all_experiments(sample_name: str = "cameraman") -> dict:
 
     (RESULTS_DIR / "experiments.json").write_text(json.dumps(_json_safe(summary), indent=2))
 
-    # Generate publication figures
     _plot_pipeline_and_histograms(img, enc, dec_ok)
     _plot_key_sensitivity(img, dec_ok, dec_bad_x0, dec_bad_r, dec_bad_seed, rec_ok, rec_bad_x0, rec_bad_r, rec_bad_seed)
     _plot_correlations(img, enc.cipher)
@@ -158,7 +145,6 @@ def run_all_experiments(sample_name: str = "cameraman") -> dict:
     _plot_differential_attack(enc.cipher, enc_mod.cipher, diff_metrics)
 
     return summary
-
 
 def _plot_pipeline_and_histograms(img, enc, dec_ok):
     fig, axes = plt.subplots(2, 4, figsize=(15, 7.5))
@@ -191,7 +177,6 @@ def _plot_pipeline_and_histograms(img, enc, dec_ok):
     fig.savefig(FIGURES_DIR / "pipeline_overview.png", dpi=180)
     plt.close(fig)
 
-
 def _plot_key_sensitivity(img, d_ok, d_x0, d_r, d_seed, r_ok, r_x0, r_r, r_seed):
     fig, axes = plt.subplots(1, 4, figsize=(15, 4))
     cases = [
@@ -208,7 +193,6 @@ def _plot_key_sensitivity(img, d_ok, d_x0, d_r, d_seed, r_ok, r_x0, r_r, r_seed)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "key_sensitivity.png", dpi=180)
     plt.close(fig)
-
 
 def _plot_correlations(img, cipher):
     rng = np.random.default_rng(0)
@@ -235,7 +219,6 @@ def _plot_correlations(img, cipher):
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "pixel_correlation.png", dpi=180)
     plt.close(fig)
-
 
 def _plot_parameter_sweep(sweep):
     rs = [row["r"] for row in sweep]
@@ -270,7 +253,6 @@ def _plot_parameter_sweep(sweep):
     fig.savefig(FIGURES_DIR / "parameter_sweep.png", dpi=180)
     plt.close(fig)
 
-
 def _plot_differential_attack(c1, c2, diff_metrics):
     diff = np.abs(c1.astype(np.int32) - c2.astype(np.int32))
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.2))
@@ -290,7 +272,6 @@ def _plot_differential_attack(c1, c2, diff_metrics):
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "differential_attack.png", dpi=180)
     plt.close(fig)
-
 
 def print_report(summary: dict) -> None:
     print("=" * 72)
@@ -340,7 +321,6 @@ def print_report(summary: dict) -> None:
         f"Exact Recovery={qm['recovery_metrics']['exact_match']} (MSE={qm['recovery_metrics']['mse']})"
     )
     print("=" * 72)
-
 
 if __name__ == "__main__":
     res = run_all_experiments("cameraman")

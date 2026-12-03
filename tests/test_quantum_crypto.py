@@ -18,7 +18,6 @@ from quantum_crypto import (
     npcr_uaci,
 )
 
-
 class TestQuantumImageEncryption(unittest.TestCase):
     def setUp(self) -> None:
         self.img = get_sample_image("cameraman")
@@ -71,7 +70,6 @@ class TestQuantumImageEncryption(unittest.TestCase):
         self.assertGreater(diff["npcr"], 99.0)
         self.assertGreater(diff["uaci"], 31.0)
         self.assertLess(diff["uaci"], 36.0)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,6 @@ from skimage import data
 
 from .frqi import prepare_image
 
-
 def _generate_quantum_mandala(size: int = 128) -> np.ndarray:
     """Generate a high-contrast synthetic interference & geometric benchmark image."""
     y, x = np.mgrid[0:size, 0:size].astype(np.float64)
@@ -21,7 +20,6 @@ def _generate_quantum_mandala(size: int = 128) -> np.ndarray:
     img = np.clip((0.65 * rings + checker + grad) * 255.0, 0, 255)
     return img.astype(np.uint8)
 
-
 _SAMPLE_LOADERS = {
     "cameraman": lambda: prepare_image(data.camera()),
     "astronaut": lambda: prepare_image(data.astronaut()),
@@ -30,11 +28,9 @@ _SAMPLE_LOADERS = {
     "mandala": lambda: _generate_quantum_mandala(128),
 }
 
-
 def list_sample_images() -> list[str]:
     """Return available built-in sample image names."""
     return list(_SAMPLE_LOADERS.keys())
-
 
 def get_sample_image(name: str = "cameraman") -> np.ndarray:
     """Return a 128x128 uint8 grayscale benchmark image by name."""

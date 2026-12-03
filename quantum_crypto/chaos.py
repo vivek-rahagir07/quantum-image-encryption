@@ -16,9 +16,7 @@ from typing import Literal
 
 import numpy as np
 
-
 ChaosMode = Literal["logistic", "quantum_logistic"]
-
 
 @dataclass(frozen=True)
 class ChaosKey:
@@ -52,16 +50,13 @@ class ChaosKey:
             burn_in=self.burn_in,
         )
 
-
 def _to_decimal(val: float | str) -> Decimal:
     return Decimal(str(val))
-
 
 def _seed_to_decimal_offset(seed: int) -> Decimal:
     digest = hashlib.sha256(f"frqi-perm-seed:{seed}".encode("utf-8")).digest()
     frac = Decimal(int.from_bytes(digest[:12], "big")) / Decimal(1 << 96)
     return frac * Decimal("0.37") + Decimal("0.03125")
-
 
 def generate_logistic_sequence(
     length: int,
@@ -88,7 +83,6 @@ def generate_logistic_sequence(
             x = r_dec * x * (one - x)
             out[i] = float(x)
     return out
-
 
 def generate_quantum_logistic_sequence(
     length: int,
@@ -125,7 +119,6 @@ def generate_quantum_logistic_sequence(
             nx = r_dec * (xv - xv * xv) - r_dec * zv
             ny = -yv * e_neg_2b + e_neg_b * r_dec * ((two - two * xv) * yv - two * xv * zv)
             nz = -zv * e_neg_2b + e_neg_b * r_dec * ((two - two * xv) * zv - two * xv * yv - xv)
-            # Keep bounded in (0, 1) if extreme r is explored during sweeps
             nx = max(Decimal("1e-12"), min(Decimal("0.999999999999"), nx))
             return nx, ny, nz
 
@@ -137,7 +130,6 @@ def generate_quantum_logistic_sequence(
             x, y, z = step(x, y, z)
             out[i] = float(x)
     return out
-
 
 def generate_keystreams(n_pixels: int, key: ChaosKey) -> tuple[np.ndarray, np.ndarray]:
     """Generate independent permutation and diffusion chaotic sequences.
@@ -164,7 +156,6 @@ def generate_keystreams(n_pixels: int, key: ChaosKey) -> tuple[np.ndarray, np.nd
     perm_seq = gen_fn(n_pixels, str(perm_x0), key.r, key.burn_in)
     diff_seq = gen_fn(4 * n_pixels + 16, key.x0, key.r, key.burn_in)
     return perm_seq, diff_seq
-
 
 def compute_lyapunov_logistic(r: float, n_steps: int = 2000, burn_in: int = 300) -> float:
     """Compute the Lyapunov exponent lambda = mean(ln|r * (1 - 2x)|) for logistic map."""

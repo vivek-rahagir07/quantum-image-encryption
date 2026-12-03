@@ -18,17 +18,15 @@ from typing import Union
 import numpy as np
 from PIL import Image
 
-
 IMAGE_SIZE = (128, 128)
-
 
 @dataclass(frozen=True)
 class FRQIState:
     """NumPy-backed FRQI-like representation of a 128x128 grayscale image."""
 
-    theta: np.ndarray  # shape (H, W), values in [0, pi]
-    cos_half: np.ndarray  # cos(theta / 2), amplitude of |0>
-    sin_half: np.ndarray  # sin(theta / 2), amplitude of |1>
+    theta: np.ndarray
+    cos_half: np.ndarray
+    sin_half: np.ndarray
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -42,7 +40,6 @@ class FRQIState:
         """Verify |cos(theta/2)|^2 + |sin(theta/2)|^2 == 1 across all pixels."""
         norms = self.cos_half ** 2 + self.sin_half ** 2
         return float(np.max(np.abs(norms - 1.0)))
-
 
 def prepare_image(
     source: Union[str, Path, Image.Image, np.ndarray],
@@ -65,7 +62,6 @@ def prepare_image(
 
     return np.asarray(pil_img, dtype=np.uint8)
 
-
 def encode_frqi(pixels: np.ndarray) -> FRQIState:
     """Encode 8-bit grayscale pixels into FRQI angles and qubit amplitudes.
 
@@ -81,13 +77,11 @@ def encode_frqi(pixels: np.ndarray) -> FRQIState:
         sin_half=np.sin(half),
     )
 
-
 def decode_frqi_to_uint8(state_or_theta: FRQIState | np.ndarray) -> np.ndarray:
     """Recover exact 8-bit pixel intensities from FRQI angle array."""
     theta = state_or_theta.theta if isinstance(state_or_theta, FRQIState) else state_or_theta
     recovered = np.rint((theta * 255.0) / np.pi)
     return np.clip(recovered, 0, 255).astype(np.uint8)
-
 
 def apply_quantum_angle_transform(
     state: FRQIState,
@@ -103,10 +97,8 @@ def apply_quantum_angle_transform(
     flat_theta = state.theta.ravel().copy()
     mask = pauli_x_mask.astype(bool).ravel()
 
-    # Conditional Pauli-X gate: theta -> pi - theta
     flat_theta[mask] = np.pi - flat_theta[mask]
 
-    # Exact discrete Ry rotation in 8-bit color phase space
     levels = np.rint((flat_theta * 255.0) / np.pi).astype(np.int32)
     rotated_levels = (levels + ry_phase_bytes.astype(np.int32).ravel()) % 256
     rotated_theta = ((np.pi * rotated_levels.astype(np.float64)) / 255.0).reshape(state.shape)
@@ -116,7 +108,6 @@ def apply_quantum_angle_transform(
         cos_half=np.cos(half),
         sin_half=np.sin(half),
     )
-
 
 def invert_quantum_angle_transform(
     state: FRQIState,
