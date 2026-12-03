@@ -321,7 +321,8 @@ All cryptographic metrics are computed deterministically over $128\times 128$ ma
   For uniform 8-bit ciphertexts, theoretical targets are $\mathrm{NPCR} \approx 99.6094\%$ and $\mathrm{UACI} \approx 33.4635\%$.
   \item \textbf{Fidelity Metrics (MSE, PSNR, SSIM)~\cite{wang2004}:} Assessing exact recovery or key-mismatch corruption between $P$ and $\hat{P}$ via (\ref{eq:mse})--(\ref{eq:ssim}):
   \begin{align}
-    \mathrm{MSE} &= \frac{1}{M}\sum_{i=0}^{M-1}(P_i - \hat{P}_i)^2, \quad \mathrm{PSNR} = 10\log_{10}\!\left(\frac{255^2}{\mathrm{MSE}}\right), \label{eq:mse} \\
+    \mathrm{MSE} &= \frac{1}{M}\sum_{i=0}^{M-1}(P_i - \hat{P}_i)^2, \label{eq:mse} \\
+    \mathrm{PSNR} &= 10\log_{10}\!\left(\frac{255^2}{\mathrm{MSE}}\right), \label{eq:psnr} \\
     \mathrm{SSIM}(x,y) &= \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}, \label{eq:ssim}
   \end{align}
   with stability constants $C_1 = (0.01 \cdot 255)^2$ and $C_2 = (0.03 \cdot 255)^2$.
