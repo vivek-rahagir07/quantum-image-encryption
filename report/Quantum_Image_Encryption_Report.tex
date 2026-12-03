@@ -294,7 +294,7 @@ Applying the inverse scatter bijection $P'_{\pi(i)} \leftarrow S_i$, subtracting
 
 \section{Evaluation Metrics and Experimental Protocol}
 \label{sec:metrics}
-All cryptographic metrics are computed deterministically over $128\times 128$ matrices ($M=16{,}384$) via \texttt{quantum\_crypto/metrics.py}:
+All cryptographic metrics are computed deterministically over $128\times 128$ matrices ($M=16{,}384$) via \texttt{quantum\_\-crypto/\allowbreak metrics.py}:
 
 \begin{enumerate}
   \item \textbf{Shannon Information Entropy:} Measuring intensity unpredictability across all $256$ levels with empirical frequency $p(l)$ via (\ref{eq:entropy}):
@@ -351,10 +351,10 @@ Comparing runtime shows the practical engineering trade-off: updating three coup
 \caption{Statistical and Avalanche Comparison on Cameraman ($128\times 128$)}
 \label{tab:security}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Metric} & \textbf{Plaintext} & \textbf{1D Logistic} & \textbf{3D Quantum ($\beta=4.5$)} \\
+\textbf{Metric} & \textbf{Plaintext} & \textbf{1D Logistic} & \shortstack{\textbf{3D Quantum}\\($\beta=4.5$)} \\
 \midrule
 Shannon Entropy (bits) & $7.0706$ & $7.98794$ & $\mathbf{7.98837}$ \\
 $\chi^2$ ($\le 293.25$ Pass) & $25365.8$ & $275.81$ (Pass) & $\mathbf{259.97}$ (Pass) \\
@@ -386,14 +386,14 @@ Table~\ref{tab:sensitivity} and Fig.~\ref{fig:keysens} verify resistance to near
 \caption{Key Sensitivity Test Under Minimal Perturbations ($x_0=0.5, r=3.99, s=42$)}
 \label{tab:sensitivity}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Decryption Key Scenario} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Pixel Match} \\
+\textbf{Key Scenario} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Match} \\
 \midrule
-Authorized Key ($x_0, r, s$) & $\mathbf{0.00}$ & $\mathbf{\infty}$ & $\mathbf{1.0000}$ & $\mathbf{100.00\%}$ \\
-Wrong Initial $x_0 + 10^{-10}$ & $10689.1$ & $7.84$ & $0.0062$ & $0.48\%$ \\
-Wrong Parameter $r + 10^{-10}$ & $10879.2$ & $7.76$ & $0.0027$ & $0.39\%$ \\
+Authorized ($x_0, r, s$) & $\mathbf{0.00}$ & $\mathbf{\infty}$ & $\mathbf{1.0000}$ & $\mathbf{100.00\%}$ \\
+Wrong $x_0 + 10^{-10}$ & $10689.1$ & $7.84$ & $0.0062$ & $0.48\%$ \\
+Wrong $r + 10^{-10}$ & $10879.2$ & $7.76$ & $0.0027$ & $0.39\%$ \\
 Wrong Seed ($s=43$) & $10885.5$ & $7.76$ & $0.0050$ & $0.36\%$ \\
 \bottomrule
 \end{tabular}
@@ -462,10 +462,10 @@ Table~\ref{tab:multi} extends validation across five diverse images covering nat
 \caption{Multi-Image Generalization Benchmark ($x_0=0.5, r=3.99, s=42$)}
 \label{tab:multi}
 \scriptsize
-\setlength{\tabcolsep}{2.5pt}
+\setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-\textbf{Image} & \textbf{Plain $H$} & \textbf{Cipher $H$} & \textbf{$\chi^2$} & \textbf{Mean $|r_{xy}|$} & \textbf{NPCR / UACI} & \textbf{MSE / SSIM} \\
+\textbf{Image} & \shortstack{\textbf{Plain}\\$H$} & \shortstack{\textbf{Cipher}\\$H$} & \textbf{$\chi^2$} & \shortstack{\textbf{Mean}\\$|r_{xy}|$} & \shortstack{\textbf{NPCR /}\\\textbf{UACI}} & \shortstack{\textbf{MSE /}\\\textbf{SSIM}} \\
 \midrule
 Cameraman & $7.0706$ & $7.9879$ & $275.8$ & $0.0098$ & $99.73 / 33.06$ & $0.0 / 1.0000$ \\
 Astronaut & $7.4727$ & $7.9877$ & $279.7$ & $0.0097$ & $99.69 / 33.65$ & $0.0 / 1.0000$ \\
@@ -478,31 +478,32 @@ Mandala & $7.6799$ & $7.9883$ & $267.6$ & $0.0061$ & $99.72 / 32.97$ & $0.0 / 1.
 
 \section{Software Engineering and Interactive Web Laboratory}
 \label{sec:engineering}
-The repository is engineered cleanly with modular separation across chaotic keystreams, FRQI states, reversible cipher transformations, quantitative evaluators, automated tests, and interactive visualization (Table~\ref{tab:modules}). Executing \texttt{python3 -m unittest discover -s tests -v} verifies four unit test cases---FRQI normalization bound, bit-exact decryption recovery, $10^{-10}$ key-sensitivity avalanche, and NPCR/UACI statistical thresholds---passing $4/4$ tests in $3.816\text{ s}$.
+The repository is engineered cleanly with modular separation across chaotic keystreams, FRQI states, reversible cipher transformations, quantitative evaluators, automated tests, and interactive visualization (Table~\ref{tab:modules}). Executing \texttt{python3 -m unittest discover -s tests -v} verifies four unit test cases---FRQI normalization bound, bit-exact decryption recovery, $10^{-10}$ key-sensitivity avalanche, and NPCR/UACI statistical thresholds---passing $4/4$ tests in $3.408\text{ s}$.
 
 \begin{table}[!t]
 \centering
 \caption{Codebase Module Inventory and Responsibilities}
 \label{tab:modules}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\columnwidth}>{\raggedright\arraybackslash}p{0.62\columnwidth}@{}}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\columnwidth}>{\raggedright\arraybackslash}p{0.61\columnwidth}@{}}
 \toprule
 \textbf{File / Package} & \textbf{Core Responsibility} \\
 \midrule
-\texttt{quantum\_crypto/chaos.py} & 50-digit \texttt{Decimal} 1D Logistic \& 3D Quantum Logistic maps + Lyapunov solver. \\
-\texttt{quantum\_crypto/frqi.py} & Stage~1 grayscale sizing, Stage~2 FRQI state, Pauli-$X$ \& discrete $R_y$ gates. \\
-\texttt{quantum\_crypto/cipher.py} & Stage~3 permutation + bidirectional CBC; Stage~4 exact inverse decryption. \\
-\texttt{quantum\_crypto/metrics.py} & Entropy, $\chi^2$, H/V/D correlation, NPCR, UACI, MSE, PSNR, and SSIM evaluators. \\
-\texttt{quantum\_crypto/samples.py} & Built-in $128\times 128$ benchmark and procedural mandala image loader (5 datasets). \\
-\texttt{run\_experiments.py} & Batch CLI runner generating \texttt{experiments.json} \& Matplotlib charts. \\
-\texttt{tests/test\_quantum\_crypto.py} & Automated \texttt{unittest} suite (4/4 tests passing in 3.816\,s). \\
-\texttt{web/} + \texttt{server.py} & Dual JS/Python interactive web laboratory for local or GitHub Pages use. \\
+\texttt{quantum\_crypto/}\newline\hspace*{1.5mm}\texttt{chaos.py} & 50-digit \texttt{Decimal} 1D Logistic \& 3D Quantum Logistic maps + Lyapunov solver. \\
+\texttt{quantum\_crypto/}\newline\hspace*{1.5mm}\texttt{frqi.py} & Stage~1 grayscale sizing, Stage~2 FRQI state, Pauli-$X$ \& discrete $R_y$ gates. \\
+\texttt{quantum\_crypto/}\newline\hspace*{1.5mm}\texttt{cipher.py} & Stage~3 permutation + bidirectional CBC; Stage~4 exact inverse decryption. \\
+\texttt{quantum\_crypto/}\newline\hspace*{1.5mm}\texttt{metrics.py} & Entropy, $\chi^2$, H/V/D correlation, NPCR, UACI, MSE, PSNR, and SSIM evaluators. \\
+\texttt{quantum\_crypto/}\newline\hspace*{1.5mm}\texttt{samples.py} & Built-in $128\times 128$ benchmark and procedural mandala image loader (5 datasets). \\
+\texttt{run\_}\newline\hspace*{1.5mm}\texttt{experiments.py} & Batch CLI runner exporting JSON data \& high-DPI Matplotlib figures. \\
+\texttt{tests/test\_}\newline\hspace*{1.5mm}\texttt{quantum\_crypto.py} & Automated \texttt{unittest} suite (4/4 tests passing in $3.408\text{ s}$). \\
+\texttt{web/} + \texttt{server.py} & Static Python HTTP launcher + in-browser JS simulation laboratory. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-To make quantum-chaotic mechanisms tangible without CLI setup, the web laboratory renders an animated HTML5 canvas interface backed either by the local Python HTTP server (\texttt{127.0.0.1:8765}) or an equivalent static JavaScript engine hosted via GitHub Pages (Fig.~\ref{fig:web}). Users inspect intermediate stage images and histograms, scrub single-qubit Bloch-sphere rotations $\mathbf{R}_y(\theta_i)$, trigger interactive parameter sweeps across $r$, and execute live key-mismatch or custom-upload tests directly in the browser.
+To make quantum-chaotic mechanisms tangible without CLI setup, \texttt{server.py} serves the static \texttt{web/} application locally on \texttt{127.0.0.1} (scanning ports \texttt{8765}--\texttt{8784}), while an identical deployment runs directly via GitHub Pages (Fig.~\ref{fig:web}). An in-browser JavaScript engine renders HTML5 canvases across all stages alongside precomputed JSON metrics, letting users scrub single-qubit Bloch-sphere rotations $\mathbf{R}_y(\theta_i)$, launch live $r$-parameter sweeps, upload custom images, and test key sensitivity in real time.
 
 \begin{figure}[!t]
 \centering
@@ -510,11 +511,11 @@ To make quantum-chaotic mechanisms tangible without CLI setup, the web laborator
 \begin{tikzpicture}[
   font=\footnotesize,
   >=Stealth,
-  comp/.style={draw=navyaccent, fill=softbg, rounded corners=3pt, minimum height=9mm, minimum width=24mm, align=center, line width=0.75pt},
-  view/.style={draw=tealaccent, fill=tealaccent!8, rounded corners=3pt, minimum height=9mm, minimum width=18.5mm, align=center, line width=0.75pt}
+  comp/.style={draw=navyaccent, fill=softbg, rounded corners=3pt, minimum height=9mm, minimum width=23mm, align=center, line width=0.75pt},
+  view/.style={draw=tealaccent, fill=tealaccent!8, rounded corners=3pt, minimum height=9mm, minimum width=17.5mm, align=center, line width=0.75pt}
 ]
   \node[comp] (in)  at (0.0, 1.65) {Image Input /\\Key Controls};
-  \node[comp] (eng) at (3.6, 1.65) {Dual JS / Python\\FRQI + Chaos Engine};
+  \node[comp] (eng) at (3.6, 1.65) {In-Browser JS\\FRQI + Chaos Engine};
   \node[comp] (out) at (7.2, 1.65) {JSON Metrics \&\\Canvas Buffers};
 
   \draw[->, thick, navyaccent] (in) -- (eng);
@@ -533,7 +534,7 @@ To make quantum-chaotic mechanisms tangible without CLI setup, the web laborator
   }
 \end{tikzpicture}%
 }
-\caption{Interactive web laboratory architecture routing user inputs and dual JS/Python simulation engines to four diagnostic views.}
+\caption{Interactive web laboratory architecture linking user controls and the in-browser JavaScript simulation engine to four diagnostic views.}
 \label{fig:web}
 \end{figure}
 
