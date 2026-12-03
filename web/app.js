@@ -24,6 +24,7 @@
   let chaosView = "bifurcation";
   let motionPaused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let activeAnimToken = 0;
+  let sweepToken = 0;
   let bifurcationBitmap = null;
 
   const els = {
@@ -858,19 +859,109 @@
     els.diffC2Title.textContent = `Cipher C₂ (+1 @ [${row},${col}])`;
     drawGrayscale(els.diffC1, lastEnc.cipher);
     drawGrayscale(els.diffC2, enc2.cipher);
+    [els.diffC1, els.diffC2].forEach((cv) => {
+      const ctx = cv.getContext("2d");
+      ctx.strokeStyle = "#e11d48";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(Math.max(0, col - 4), Math.max(0, row - 4), 9, 9);
+    });
     drawHeatmap(els.diffMap, diff);
     els.kpiNpcr.textContent = `${stats.npcr.toFixed(2)}%`;
     els.kpiUaci.textContent = `${stats.uaci.toFixed(2)}%`;
     els.kpiChanged.textContent = `${changed.toLocaleString()} / ${N.toLocaleString()}`;
+    els.statusPill.textContent = `1-px flip @ (${row},${col}) · NPCR ${stats.npcr.toFixed(2)}%`;
   }
 
-  function runParameterSweep() {
+  function drawSweepChart(results, totalCount) {
+    const canvas = els.sweepCanvas;
+    const ctx = canvas.getContext("2d");
+    const cw = canvas.width;
+    const ch = canvas.height;
+    ctx.fillStyle = C.surface;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const pad = { l: 48, r: 24, t: 30, b: 30 };
+    const pw = cw - pad.l - pad.r;
+    const ph = ch - pad.t - pad.b;
+    ctx.strokeStyle = C.grid;
+    ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    const yZero = pad.t + ph - (0.5 / 1.05) * ph;
+    ctx.strokeStyle = C.grid;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, yZero);
+    ctx.lineTo(pad.l + pw, yZero);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = C.muted;
+    ctx.font = "10.5px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.fillText("1.0", pad.l - 6, pad.t + 10);
+    ctx.fillText("0.5", pad.l - 6, yZero + 3);
+    ctx.fillText("0.0", pad.l - 6, pad.t + ph);
+    ctx.textAlign = "left";
+
+    const rAll = [2.80, 3.20, 3.50, 3.60, 3.70, 3.80, 3.90, 3.95, 3.99, 3.999];
+    ctx.textAlign = "center";
+    rAll.forEach((rv, idx) => {
+      const x = pad.l + (idx / (rAll.length - 1)) * pw;
+      ctx.fillText(String(rv), x, ch - 8);
+    });
+    ctx.textAlign = "left";
+
+    function drawSeries(values, minV, maxV, color, label, xLeg) {
+      ctx.font = "700 11.5px ui-monospace, monospace";
+      ctx.fillStyle = color;
+      ctx.fillText(label, xLeg, 18);
+      if (!values.length) return;
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      values.forEach((v, idx) => {
+        const x = pad.l + (idx / (totalCount - 1)) * pw;
+        const y = pad.t + ph - ((v - minV) / (maxV - minV)) * ph;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      values.forEach((v, idx) => {
+        const x = pad.l + (idx / (totalCount - 1)) * pw;
+        const y = pad.t + ph - ((v - minV) / (maxV - minV)) * ph;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    drawSeries(results.map((d) => d.ksEnt / 8), 0, 1.05, C.cyan, "Keystream Entropy / 8", 52);
+    drawSeries(results.map((d) => d.permCorr), 0, 1.05, C.rose, "Permuted |Corr| (ideal 0)", 255);
+    drawSeries(results.map((d) => (d.lyap + 1) / 2), 0, 1.05, C.emerald, "Normalized Lyapunov (0.5 => λ=0)", 485);
+  }
+
+  async function runParameterSweep(animate = true) {
+    const token = ++sweepToken;
     const rList = [2.80, 3.20, 3.50, 3.60, 3.70, 3.80, 3.90, 3.95, 3.99, 3.999];
     const base = getKey();
     const results = [];
     els.sweepThumbs.innerHTML = "";
+    drawSweepChart([], rList.length);
 
-    for (const rv of rList) {
+    if (animate) {
+      els.runSweepBtn.disabled = true;
+    }
+
+    for (let idx = 0; idx < rList.length; idx++) {
+      if (token !== sweepToken) return;
+      const rv = rList[idx];
+      if (animate) {
+        els.runSweepBtn.textContent = `Sweeping ${idx + 1}/${rList.length}…`;
+        els.statusPill.textContent = `r-Sweep ${idx + 1}/${rList.length} (r=${rv})`;
+      }
+
       const encR = QC.encryptImage(currentPlain, { ...base, r: String(rv) });
       const ksSeq = genActiveSeq(4096, base.x0, String(rv), 220, base.mode);
       const ksBytes = new Uint8Array(4096);
@@ -896,75 +987,20 @@
         runPipeline(false);
       });
       els.sweepThumbs.append(card);
+      drawSweepChart(results, rList.length);
+
+      if (animate && !motionPaused) {
+        await new Promise((res) => requestAnimationFrame(res));
+      }
     }
+
+    if (token !== sweepToken) return;
     lastSweep = results;
-
-    const canvas = els.sweepCanvas;
-    const ctx = canvas.getContext("2d");
-    const cw = canvas.width;
-    const ch = canvas.height;
-    ctx.fillStyle = C.surface;
-    ctx.fillRect(0, 0, cw, ch);
-
-    const pad = { l: 48, r: 24, t: 30, b: 30 };
-    const pw = cw - pad.l - pad.r;
-    const ph = ch - pad.t - pad.b;
-    ctx.strokeStyle = C.grid;
-    ctx.strokeRect(pad.l, pad.t, pw, ph);
-
-    const yZero = pad.t + ph - ((0.5 - 0) / 1.05) * ph;
-    ctx.strokeStyle = C.grid;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(pad.l, yZero);
-    ctx.lineTo(pad.l + pw, yZero);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = C.muted;
-    ctx.font = "10.5px ui-monospace, monospace";
-    ctx.textAlign = "right";
-    ctx.fillText("1.0", pad.l - 6, pad.t + 10);
-    ctx.fillText("0.5", pad.l - 6, yZero + 3);
-    ctx.fillText("0.0", pad.l - 6, pad.t + ph);
-    ctx.textAlign = "left";
-
-    function drawSeries(values, minV, maxV, color, label, xLeg) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      values.forEach((v, idx) => {
-        const x = pad.l + (idx / (values.length - 1)) * pw;
-        const y = pad.t + ph - ((v - minV) / (maxV - minV)) * ph;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      ctx.fillStyle = color;
-      values.forEach((v, idx) => {
-        const x = pad.l + (idx / (values.length - 1)) * pw;
-        const y = pad.t + ph - ((v - minV) / (maxV - minV)) * ph;
-        ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.font = "700 11.5px ui-monospace, monospace";
-      ctx.fillText(label, xLeg, 18);
+    if (animate) {
+      els.runSweepBtn.disabled = false;
+      els.runSweepBtn.textContent = "▶ Run Sweep";
+      els.statusPill.textContent = `r-Sweep complete (${rList.length} values)`;
     }
-
-    drawSeries(results.map((d) => d.ksEnt / 8), 0, 1.05, C.cyan, "Keystream Entropy / 8", 52);
-    drawSeries(results.map((d) => d.permCorr), 0, 1.05, C.rose, "Permuted |Corr| (ideal 0)", 255);
-    drawSeries(results.map((d) => (d.lyap + 1) / 2), 0, 1.05, C.emerald, "Normalized Lyapunov (0.5 => λ=0)", 485);
-
-    ctx.fillStyle = C.muted;
-    ctx.font = "11px ui-monospace, monospace";
-    ctx.textAlign = "center";
-    results.forEach((d, idx) => {
-      const x = pad.l + (idx / (results.length - 1)) * pw;
-      ctx.fillText(String(d.r), x, ch - 8);
-    });
-    ctx.textAlign = "left";
   }
 
   function updateDiagnosticsAndTable(enc, dec) {
@@ -1039,7 +1075,7 @@
 
     const avalancheTab = document.getElementById("tab-avalanche");
     if (avalancheTab && avalancheTab.getAttribute("aria-selected") === "true") {
-      runParameterSweep();
+      runParameterSweep(true);
     }
 
     if (!animated || motionPaused) {
@@ -1099,12 +1135,14 @@
     const a = document.createElement("a");
     a.href = off.toDataURL("image/png");
     a.download = filename;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
   }
 
-  function exportReportJSON() {
+  async function exportReportJSON() {
     if (!lastEnc || !lastDec) return;
-    if (!lastSweep) runParameterSweep();
+    if (!lastSweep) await runParameterSweep(false);
     const payload = {
       key: getKey(),
       plaintextEntropy: QC.informationEntropy(currentPlain),
@@ -1120,7 +1158,9 @@
     const a = document.createElement("a");
     a.href = url;
     a.download = "quantum_frqi_report.json";
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     URL.revokeObjectURL(url);
   }
 
@@ -1145,7 +1185,7 @@
         else panels[i].setAttribute("hidden", "until-found");
       });
       if (tab.id === "tab-sensitivity") renderChaosDiagram();
-      if (tab.id === "tab-avalanche" && !els.sweepThumbs.children.length) runParameterSweep();
+      if (tab.id === "tab-avalanche" && !els.sweepThumbs.children.length) runParameterSweep(true);
       if (tab.id === "tab-diagnostics" && lastEnc) {
         renderHistograms(currentPlain, lastEnc.cipher);
         renderCorrelationScatter(currentPlain, lastEnc.cipher);
@@ -1263,7 +1303,11 @@
       img.src = url;
     });
 
-    els.runAnimBtn.addEventListener("click", () => runPipeline(true));
+    els.runAnimBtn.addEventListener("click", () => {
+      const pipeTab = document.getElementById("tab-pipeline");
+      if (pipeTab && pipeTab.getAttribute("aria-selected") !== "true") pipeTab.click();
+      runPipeline(true);
+    });
     els.runInstantBtn.addEventListener("click", () => runPipeline(false));
 
     els.resetKeyBtn.addEventListener("click", () => {
@@ -1347,8 +1391,14 @@
       });
     });
 
-    els.rerunSensBtn.addEventListener("click", runFourWaySensitivity);
-    els.customDeltaSelect.addEventListener("change", runFourWaySensitivity);
+    els.rerunSensBtn.addEventListener("click", () => {
+      runFourWaySensitivity();
+      els.statusPill.textContent = `4-way check updated (Δx₀=${els.customDeltaSelect.value})`;
+    });
+    els.customDeltaSelect.addEventListener("change", () => {
+      runFourWaySensitivity();
+      els.statusPill.textContent = `4-way check updated (Δx₀=${els.customDeltaSelect.value})`;
+    });
     els.corrDirSelect.addEventListener("change", () => lastEnc && renderCorrelationScatter(currentPlain, lastEnc.cipher));
 
     els.diffC1.addEventListener("click", (e) => {
@@ -1361,7 +1411,7 @@
     els.flipRandBtn.addEventListener("click", () => {
       runDifferentialFlip(Math.floor(Math.random() * H), Math.floor(Math.random() * W));
     });
-    els.runSweepBtn.addEventListener("click", runParameterSweep);
+    els.runSweepBtn.addEventListener("click", () => runParameterSweep(true));
 
     const syncMotionLabel = () => {
       els.motionBtn.querySelector(".btn-icon").textContent = motionPaused ? "▶" : "⏸";
