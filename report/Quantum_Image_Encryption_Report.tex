@@ -1,0 +1,477 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\graphicspath{{assets/}{../results/figures/}{report/assets/}{results/figures/}}
+
+\definecolor{tableheader}{RGB}{228,237,247}
+\definecolor{qcyan}{RGB}{2,132,199}
+\definecolor{qviolet}{RGB}{109,40,217}
+\definecolor{qemerald}{RGB}{5,150,105}
+\definecolor{qamber}{RGB}{217,119,6}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=qcyan,
+  urlcolor=qcyan,
+  citecolor=qcyan
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \onecolumn
+  \centering
+  \vspace*{0.2in}
+
+  {\fontsize{20}{24}\selectfont\bfseries Quantum Mechanics and Quantum Computing\par}
+  \vspace{0.25in}
+  {\fontsize{16}{20}\selectfont\bfseries PROJECT REPORT\par}
+  \vspace{0.25in}
+  {\fontsize{23}{28}\selectfont\bfseries Quantum Image Encryption and Decryption\par}
+  \vspace{0.28in}
+  {\fontsize{12}{15}\selectfont Submitted in partial fulfilment of the requirements of the course\par}
+  \vspace{0.25in}
+  {\fontsize{12.5}{16}\selectfont\bfseries Submitted by\par}
+  \vspace{0.15in}
+
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{|p{0.44\textwidth}|p{0.40\textwidth}|}
+    \hline
+    \rowcolor{tableheader}
+    \textbf{Name} & \textbf{Enrolment Number} \\
+    \hline
+    Aman Rastogi & 250294 \\
+    \hline
+    Harnoor Singh & 250385 \\
+    \hline
+    Ronak Jain & 250904 \\
+    \hline
+    Ekta & 250374 \\
+    \hline
+  \end{tabular}
+
+  \vspace{0.35in}
+  \includegraphics[width=1.6in]{bml_logo.png}
+  \vspace{0.22in}
+
+  {\fontsize{13}{17}\selectfont\bfseries School of Engineering and Technology\par}
+  \vspace{0.06in}
+  {\fontsize{13}{17}\selectfont\bfseries BML Munjal University, Gurugram\par}
+  \vspace{0.2in}
+  {\fontsize{12}{15}\selectfont December 2026\par}
+  \vfill
+\end{titlepage}
+
+\twocolumn
+
+\title{Quantum-Inspired Image Encryption and Decryption Based on FRQI Representation and Logistic Quantum Chaos}
+
+\author{
+  \IEEEauthorblockN{Aman Rastogi (250294), Harnoor Singh (250385), Ronak Jain (250904), and Ekta (250374)}
+  \IEEEauthorblockA{
+    School of Engineering and Technology, BML Munjal University, Gurugram, Haryana, India\\
+    Interactive Simulator: \url{https://vivek-rahagir07.github.io/quantum-image-encryption/}\\
+    Repository: \url{https://github.com/vivek-rahagir07/quantum-image-encryption}
+  }
+}
+
+\maketitle
+
+\begin{abstract}
+Digital images possess high spatial pixel correlation, large payload redundancy, and strict real-time constraints, rendering classical block ciphers like AES suboptimal when applied without domain-specific diffusion. Inspired by the logistic quantum chaos scheme of Wang \emph{et al.} (2022), this paper presents an end-to-end classical simulation and interactive web laboratory for quantum-inspired image encryption and exact lossless decryption. Grayscale images normalized to $128\times128$ (8-bit, 16,384 pixels) are encoded into Flexible Representation of Quantum Images (FRQI) phase angles $\theta_i = \pi \cdot P_i / 255$ with normalized qubit states $|\text{pixel}_i\rangle = \cos(\theta_i/2)|0\rangle + \sin(\theta_i/2)|1\rangle$. Reversible conditional Pauli-$X$ and discrete $R_y$ phase gates perturb the quantum color register prior to chaotic position scrambling and bidirectional cipher-block-chained (CBC) XOR/modular diffusion driven by both the 1D logistic map and the 3D dissipative quantum logistic map. We identify and resolve a subtle IEEE-754 float64 precision collapse near the critical point $x_0 = 0.5$ using 50-digit \texttt{Decimal} arithmetic in Python and 32-digit scaled \texttt{BigInt} arithmetic in JavaScript, preserving sensitivity down to $10^{-10}$ key perturbations. Extensive experiments across five standard $128\times128$ benchmarks demonstrate exact lossless decryption ($\text{MSE}=0.0$, $\text{PSNR}=\infty$, $\text{SSIM}=1.0000$), near-ideal cipher entropy ($7.9877$--$7.9908$ bits), chi-square histogram uniformity ($\chi^2 = 209.9$--$279.7 < 293.25$), decorrelated adjacent pixels ($|r_{xy}| < 0.015$), and strong differential avalanche ($\text{NPCR}=99.69$--$99.73\%$, $\text{UACI}=32.97$--$33.65\%$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+FRQI quantum image representation, logistic chaos, quantum logistic map, image cryptosystem, Bloch sphere, NPCR, UACI, SSIM, key sensitivity.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Visual data constitutes a dominant share of modern network traffic across medical diagnostics, autonomous perception, remote sensing, and cloud-hosted multimedia. Protecting confidentiality and integrity of digital images requires specialized cryptographic transformations because natural imagery differs fundamentally from textual data: neighboring pixels exhibit strong linear correlation (often exceeding $0.93$), intensity histograms are highly non-uniform, and minor single-bit decryption errors remain visually perceptible unless diffusion is complete \cite{wang2022,shannon1949}.
+
+Quantum computing introduces a compelling paradigm for image representation and scrambling by harnessing superposition over spatial addresses and probability amplitudes for color intensity. Early quantum image models such as Qubit Lattice required $N^2$ qubits for an $N\times N$ image, whereas the Flexible Representation of Quantum Images (FRQI) proposed by Le \emph{et al.} \cite{le2011} reduces the spatial register to $2n$ qubits for a $2^n\times 2^n$ image ($14$ position qubits plus $1$ color qubit for $128\times128$) by encoding grayscale values as Bloch-sphere polar angles $\theta_i \in [0, \pi]$.
+
+Building upon FRQI, Wang \emph{et al.} \cite{wang2022} demonstrated that combining quantum image operations with logistic quantum chaos produces an effective image cryptosystem featuring strong confusion (permutation), diffusion (intensity mixing), and extreme parameter sensitivity. Although physical noisy intermediate-scale quantum (NISQ) processors still face gate-fidelity and qubit-count limits for $16{,}384$-pixel circuits, FRQI angle arrays and chaotic operators can be simulated rigorously on classical computers \cite{wang2022}.
+
+The principal contributions of this project are summarized as follows:
+\begin{itemize}
+  \item \textbf{Four-Stage Classical FRQI Simulation:} Complete Python implementation (\texttt{quantum\_crypto}) executing $128\times128$ image preparation, FRQI angle/amplitude encoding, lossless Pauli-$X$/$R_y$ modulation, chaotic scrambling, bidirectional CBC diffusion, and exact inverse recovery.
+  \item \textbf{Dual High-Precision Chaos Engine:} Support for both the 1D logistic map and the 3D dissipative quantum logistic map, eliminating IEEE-754 float64 precision collapse at $x_0 = 0.5$ via 50-digit \texttt{Decimal} (Python) and 32-digit \texttt{BigInt} (JavaScript).
+  \item \textbf{Comprehensive Empirical Suite:} Quantitative verification across six experiments---correct key, $x_0 + 10^{-10}$, $r + 10^{-10}$, permutation seed change, $r$ parameter sweep, and one-pixel differential attack---extended across five diverse $128\times128$ benchmark images.
+  \item \textbf{Interactive Light-Theme Web Laboratory:} Deployment of a browser-based simulator with an animated 5-stage pipeline, live 3D Bloch sphere, quantum circuit pulse visualizer, split-wipe comparator, and chaos divergence plots.
+\end{itemize}
+
+\section{Theoretical Foundations and FRQI Encoding}
+
+\subsection{Stage 1: Image Preparation}
+Let an arbitrary input digital image be loaded and converted into an 8-bit luminance grayscale matrix using standard perceptual weights ($0.299R + 0.587G + 0.114B$). To standardize quantum register dimension $n = 7$ (since $2^7 = 128$), the grayscale image is resampled via high-order Lanczos interpolation to spatial resolution $128\times128$. Flattening in row-major order produces a vector $P = (P_0, P_1, \dots, P_{N-1})$ of length $N = 16{,}384$ with discrete integer intensities $P_i \in \{0, 1, \dots, 255\}$.
+
+\subsection{Stage 2: FRQI State and Angle Representation}
+In the FRQI formalism \cite{le2011}, a $2^n\times 2^n$ grayscale image is represented as a normalized quantum state entangling a $2n$-qubit position register $|i\rangle$ with a single color qubit:
+\begin{equation}
+  |I(\theta)\rangle = \frac{1}{2^n} \sum_{i=0}^{2^{2n}-1} \left(\cos\frac{\theta_i}{2}|0\rangle + \sin\frac{\theta_i}{2}|1\rangle\right) \otimes |i\rangle
+\end{equation}
+Each pixel intensity $P_i$ is mapped linearly onto the Bloch polar angle $\theta_i \in [0, \pi]$, defining the individual conceptual pixel qubit $|\text{pixel}_i\rangle$:
+\begin{equation}
+  \theta_i = \frac{\pi \cdot P_i}{255}
+\end{equation}
+\begin{equation}
+  |\text{pixel}_i\rangle = \cos\left(\frac{\theta_i}{2}\right)|0\rangle + \sin\left(\frac{\theta_i}{2}\right)|1\rangle
+\end{equation}
+Physically, a pure black pixel ($P_i = 0$) sets $\theta_i = 0$ and collapses the qubit to basis state $|0\rangle$ with $P(|0\rangle) = 1$, whereas a pure white pixel ($P_i = 255$) sets $\theta_i = \pi$ and maps to $|1\rangle$. Intermediate gray levels place the Bloch vector on the prime meridian with measurement probabilities $P(|0\rangle) = \cos^2(\theta_i/2)$ and $P(|1\rangle) = \sin^2(\theta_i/2)$.
+
+Constructing the full tensor state vector of length $2^{15} = 32{,}768$ is unnecessary for classical simulation. Storing $\theta$, $\cos(\theta/2)$, and $\sin(\theta/2)$ in 64-bit NumPy arrays requires only $\sim 393\text{ KB}$ of memory while satisfying exact quantum unit normalization $|\cos(\theta_i/2)|^2 + |\sin(\theta_i/2)|^2 = 1$ with maximum observed numerical error $2.22 \times 10^{-16}$.
+
+\begin{figure*}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.82, every node/.style={transform shape}]
+    \draw[gray!60, thick] (1.2,2.0) -- (15.8,2.0);
+    \draw[gray!60, thick] (1.2,1.1) -- (15.8,1.1);
+    \draw[gray!60, thick] (1.2,0.2) -- (15.8,0.2);
+
+    \node[anchor=east, font=\ttfamily\small\bfseries] at (1.1,2.0) {$|\text{pos}\rangle^{\otimes 14}$};
+    \node[anchor=east, font=\ttfamily\small\bfseries] at (1.1,1.1) {$|\text{color}\rangle$};
+    \node[anchor=east, font=\ttfamily\small\bfseries] at (1.1,0.2) {$|\text{chaos}\rangle$};
+
+    \node[font=\footnotesize\bfseries, text=qcyan] at (2.8,2.75) {Stage 1--2: FRQI Prep};
+    \node[font=\footnotesize\bfseries, text=qviolet] at (7.3,2.75) {Stage 3a: Quantum Gates};
+    \node[font=\footnotesize\bfseries, text=qemerald] at (11.4,2.75) {Stage 3b--c: Scramble \& CBC};
+    \node[font=\footnotesize\bfseries, text=black] at (14.6,2.75) {Stage 4: Inverse};
+
+    \node[draw=qcyan, fill=qcyan!10, rounded corners=3pt, minimum width=1.1cm, minimum height=0.6cm, font=\ttfamily\footnotesize\bfseries] (h) at (2.1,2.0) {$H^{\otimes 14}$};
+    \fill[qcyan] (3.8,2.0) circle (2.5pt);
+    \node[draw=qcyan, fill=qcyan!10, rounded corners=3pt, minimum width=1.5cm, minimum height=0.65cm, font=\ttfamily\footnotesize\bfseries] (cry) at (3.8,1.1) {$C\text{-}R_y(\theta_i)$};
+    \draw[qcyan, thick] (3.8,2.0) -- (cry.north);
+
+    \fill[qviolet] (6.1,0.2) circle (2.5pt);
+    \node[draw=qviolet, fill=qviolet!10, rounded corners=3pt, minimum width=1.2cm, minimum height=0.65cm, font=\ttfamily\footnotesize\bfseries] (px) at (6.1,1.1) {$X(h_i)$};
+    \draw[qviolet, thick] (6.1,0.2) -- (px.south);
+
+    \fill[qviolet] (8.1,0.2) circle (2.5pt);
+    \node[draw=qviolet, fill=qviolet!10, rounded corners=3pt, minimum width=1.3cm, minimum height=0.65cm, font=\ttfamily\footnotesize\bfseries] (ry) at (8.1,1.1) {$R_y(\phi_i)$};
+    \draw[qviolet, thick] (8.1,0.2) -- (ry.south);
+
+    \fill[qamber] (10.2,0.2) circle (2.5pt);
+    \node[draw=qamber, fill=qamber!12, rounded corners=3pt, minimum width=1.6cm, minimum height=0.6cm, font=\ttfamily\footnotesize\bfseries] (pi) at (10.2,2.0) {$\pi(x_0,r,s)$};
+    \draw[qamber, thick] (10.2,0.2) -- (pi.south);
+
+    \fill[qemerald] (12.3,0.2) circle (2.5pt);
+    \node[draw=qemerald, fill=qemerald!12, rounded corners=3pt, minimum width=2.0cm, minimum height=0.65cm, font=\ttfamily\footnotesize\bfseries] (cbc) at (12.3,1.1) {$\oplus$ CBC Fwd/Bwd};
+    \draw[qemerald, thick] (12.3,0.2) -- (cbc.south);
+
+    \fill[black] (14.6,0.2) circle (2.5pt);
+    \node[draw=black, fill=gray!12, rounded corners=3pt, minimum width=1.8cm, minimum height=0.65cm, font=\ttfamily\footnotesize\bfseries] (inv) at (14.6,1.1) {$U^{-1}$ Recover};
+    \draw[black, thick] (14.6,0.2) -- (inv.south);
+  \end{tikzpicture}
+  \caption{Quantum-inspired FRQI encryption and decryption circuit architecture. Spatial addresses enter uniform superposition via Hadamard gates $H^{\otimes 14}$; controlled rotations $C\text{-}R_y(\theta_i)$ bind pixel intensities; chaotic registers drive conditional Pauli-$X$ flips, discrete $R_y$ phase shifts, position permutation $\pi$, and bidirectional CBC diffusion.}
+  \label{fig:circuit}
+\end{figure*}
+
+\subsection{Lossless Quantum-Inspired Angle Modulation}
+Naive continuous angle addition modulo $\pi$ in IEEE-754 floating point introduces subtle rounding drift near $0$ and $\pi$ when recovering 8-bit integer pixels. To guarantee exact lossless reversibility while operating authentically in FRQI angle space, we apply two discrete quantum-inspired gates (Fig.~\ref{fig:circuit}):
+\begin{itemize}
+  \item \textbf{Conditional Pauli-$X$ Gate:} Controlled by chaotic bit $h_i \in \{0,1\}$, applying $X$ swaps $|0\rangle \leftrightarrow |1\rangle$, transforming $\theta_i \to \pi - \theta_i$. Because $\pi - \pi P_i / 255 = \pi(255 - P_i)/255$, this maps exactly to an 8-bit bitwise complement.
+  \item \textbf{Discrete $R_y(\phi_i)$ Phase Rotation:} Quantized levels $L_i = \text{round}(255\theta_i/\pi)$ are shifted by chaotic byte $k_\phi[i]$ modulo $256$, giving rotated angle $\theta_i' = \pi((L_i + k_\phi[i]) \bmod 256)/255$. Inversion subtracts $k_\phi[i] \bmod 256$ and reapplies $X(h_i)$ with zero rounding error.
+\end{itemize}
+
+\section{Chaotic Dynamics and Cryptosystem Design}
+
+\subsection{1D Logistic Map and Lyapunov Exponent}
+Chaotic sequences are generated via the classical 1D logistic recurrence initialized at suggested parameters $x_0 = 0.5$ and $r = 3.99$:
+\begin{equation}
+  x_{n+1} = r \cdot x_n (1 - x_n), \qquad x_n \in (0, 1)
+\end{equation}
+The chaoticity of the trajectory is measured by its Lyapunov exponent $\lambda$:
+\begin{equation}
+  \lambda(r) = \lim_{M\to\infty} \frac{1}{M} \sum_{k=1}^{M} \ln \left| r (1 - 2x_k) \right|
+\end{equation}
+For $r < 3.57$, trajectories converge to fixed points or periodic cycles ($\lambda < 0$), yielding predictable keystreams. At $r = 3.99$, $\lambda = +0.6476 > 0$, confirming exponential divergence of nearby orbits at rate $e^\lambda \approx 1.91$ bits per iteration.
+
+\subsection{Critical-Point Float64 Collapse at $x_0 = 0.5$}
+During initial testing of the $x_0 + 10^{-10}$ sensitivity experiment, an important numerical pitfall occurred: in standard 64-bit IEEE-754 floating-point arithmetic, perturbing $x_0 = 0.5$ by $\epsilon = 10^{-10}$ yields:
+\begin{equation}
+  x_1(\epsilon) = r(0.5 + \epsilon)(0.5 - \epsilon) = r(0.25 - 10^{-20})
+\end{equation}
+Because the unit in the last place (ULP) of $0.25$ in float64 is $2^{-55} \approx 2.77 \times 10^{-17} \gg 10^{-20}$, the hardware FPU rounds $0.25 - 10^{-20}$ identically to $0.25$. Consequently, a naive float64 implementation produces $x_1(10^{-10}) = x_1(0) = 0.9975$ and falsely decrypts the cipher image. To preserve exact mathematical chaos at the critical point, our Python simulator executes logistic iterations in 50-digit \texttt{Decimal} arithmetic and our browser engine uses 32-digit scaled \texttt{BigInt} fixed-point integers.
+
+\subsection{3D Dissipative Quantum Logistic Map}
+Following Wang \emph{et al.} \cite{wang2022} and Goggin \emph{et al.} \cite{goggin1990}, our engine also implements the 3D dissipative quantum logistic map coupling expectation value $x_n$ with quantum correlation fluctuations $y_n, z_n$ under dissipation factor $\beta = 4.5$:
+\begin{equation}
+  x_{n+1} = \left[ r(x_n - x_n^2) - r z_n \right] \bmod 1
+\end{equation}
+\begin{equation}
+  y_{n+1} = -y_n e^{-2\beta} + e^{-\beta} r \left[ (2 - 2x_n)y_n - 2x_n z_n \right]
+\end{equation}
+\begin{equation}
+  z_{n+1} = -z_n e^{-2\beta} + e^{-\beta} r \left[ (2 - 2x_n)z_n - 2x_n y_n - x_n \right]
+\end{equation}
+Crucially, modular wrapping $\bmod 1$ in (7) keeps $x_n$ bounded inside $(0, 1)$ without clamping to a fixed constant, which would otherwise erase differential perturbations when $-r z_n$ pushes $x_{n+1} > 1$.
+
+\begin{table}[t]
+  \centering
+  \begin{tabular}{p{0.93\columnwidth}}
+    \toprule
+    \textbf{Algorithm 1: FRQI Quantum-Chaotic Encryption} \\
+    \midrule
+    \textbf{Input:} Grayscale image $I$ ($128\times128$, uint8), Key $K = (x_0, r, s, \text{mode})$.\\
+    1. Encode FRQI angles $\theta_i = \pi P_i / 255$ and $(\cos(\theta_i/2), \sin(\theta_i/2))$.\\
+    2. Derive $x_{\text{perm}} = (x_0 + H(s)) \bmod 1$ via SHA-256; discard $250$ burn-in steps; generate $S_{\text{perm}}$ ($N$) and $S_{\text{diff}}$ ($4N+16$).\\
+    3. Extract Pauli-$X$ mask $h_i$, phase bytes $k_\phi$, round keys $k_1\dots k_4$, and initialization vectors $\text{IV}_1, \text{IV}_2$.\\
+    4. Apply $X(h_i)$ and discrete $R_y(k_\phi)$ to $\theta$; decode rotated bytes $B$.\\
+    5. Compute $\pi = \text{argsort}(S_{\text{perm}})$ and scramble $A[i] = B[\pi[i]]$.\\
+    6. Forward CBC: $U[i] = ((A[i] + k_1[i] + U[i-1]) \bmod 256) \oplus k_2[i]$ ($U[-1]=\text{IV}_1$).\\
+    7. Backward CBC: $C[i] = ((U[i] + k_3[i] + C[i+1]) \bmod 256) \oplus k_4[i]$ ($C[N]=\text{IV}_2$).\\
+    \textbf{Output:} Encrypted $128\times128$ cipher image $C$.\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \begin{tabular}{p{0.93\columnwidth}}
+    \toprule
+    \textbf{Algorithm 2: Exact Lossless Inverse Decryption} \\
+    \midrule
+    \textbf{Input:} Cipher image $C$ ($128\times128$, uint8), Key $K = (x_0, r, s, \text{mode})$.\\
+    1. Regenerate chaotic streams $S_{\text{perm}}, S_{\text{diff}}$ and keys $(h_i, k_\phi, k_1\dots k_4, \text{IV}_1, \text{IV}_2, \pi)$.\\
+    2. Invert backward pass: $U[i] = ((C[i] \oplus k_4[i]) - k_3[i] - C[i+1]) \bmod 256$.\\
+    3. Invert forward pass: $A[i] = ((U[i] \oplus k_2[i]) - k_1[i] - U[i-1]) \bmod 256$.\\
+    4. Apply inverse permutation $B[\pi[i]] = A[i]$; re-encode FRQI angles $\theta'$.\\
+    5. Invert discrete $R_y(-k_\phi)$ and conditional Pauli-$X(h_i)$ to recover $\theta$; decode $P_i = \text{round}(255\theta_i/\pi)$.\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Key Space and Computational Complexity}
+With $10^{-10}$ operational sensitivity on both $x_0$ and $r$, plus a 32-bit permutation seed $s$ and quantum mode parameters, the effective key space exceeds $10^{20} \times 2^{32} > 2^{98}$ (and $> 2^{200}$ at 32-digit precision), rendering brute-force exhaustion infeasible. Time complexity is dominated by deterministic merge-sorting of $N = 16{,}384$ chaotic floats at $\mathcal{O}(N \log N)$, while encoding, angle gates, and bidirectional diffusion execute in linear $\mathcal{O}(N)$ time ($\sim 104\text{ ms}$ total in Python).
+
+\section{Evaluation Metrics and Protocol}
+Let $H_b$ denote pixel frequency in bin $b \in \{0,\dots,255\}$ and $E = N/256 = 64$ denote ideal uniform bin expectation. We evaluate cipher security and recovery quality via five quantitative criteria \cite{wu2011,wang2004}:
+\begin{equation}
+  H(X) = -\sum_{b=0}^{255} p(b)\log_2 p(b), \qquad \chi^2 = \sum_{b=0}^{255} \frac{(H_b - E)^2}{E}
+\end{equation}
+\begin{equation}
+  \text{NPCR} = \frac{100}{N}\sum_{i=0}^{N-1} D_i, \qquad \text{UACI} = \frac{100}{N}\sum_{i=0}^{N-1} \frac{|C_{1,i} - C_{2,i}|}{255}
+\end{equation}
+where $D_i = 1$ if $C_{1,i} \neq C_{2,i}$ else $0$. Adjacent-pixel Pearson correlation $r_{xy}$ is computed over horizontal, vertical, and diagonal neighbors, while decryption fidelity uses MSE, $\text{PSNR} = 10\log_{10}(255^2/\text{MSE})$, and SSIM.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{pipeline_overview.png}
+  \caption{End-to-end 4-stage FRQI quantum-chaotic simulation on the $128\times128$ \emph{Cameraman} benchmark: (top) plaintext, FRQI angle map $\theta \in [0,\pi]$, chaotically scrambled intermediate, and final cipher image; (bottom) plaintext histogram, rotated FRQI angle distribution, near-uniform cipher histogram passing $\chi^2 < 293.25$, and lossless decrypted reconstruction ($\text{MSE}=0$, $\text{SSIM}=1$).}
+  \label{fig:pipeline}
+\end{figure*}
+
+\section{Experimental Results and Security Analysis}
+All six baseline experiments were evaluated on the $128\times128$ \emph{Cameraman} benchmark under key $(x_0=0.5, r=3.99, s=42)$. Fig.~\ref{fig:pipeline} illustrates the visual progression across all stages, while Table~\ref{tab:security} compares statistical security for both 1D logistic and 3D quantum logistic dynamics.
+
+\begin{table}[t]
+  \centering
+  \caption{Plaintext vs. Cipher Statistical Security Metrics}
+  \label{tab:security}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Metric} & \textbf{Plaintext} & \textbf{Cipher (1D)} & \textbf{Cipher (Quantum)} \\
+    \midrule
+    Entropy (bits) & 7.0706 & 7.98794 & 7.98837 \\
+    Chi-Square ($\chi^2$) & 25365.8 & 275.81 (Pass) & 259.97 (Pass) \\
+    Corr. Horizontal & 0.9518 & 0.0064 & -0.0050 \\
+    Corr. Vertical & 0.9698 & -0.0142 & 0.0053 \\
+    Corr. Diagonal & 0.9320 & 0.0090 & 0.0134 \\
+    NPCR / UACI (\%) & --- & 99.73 / 33.06 & 99.69 / 33.27 \\
+    Enc. Time (ms) & --- & 104.46 ms & 405.53 ms \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Cipher entropy rises from $7.0706$ bits in the plaintext to $7.98794$ bits (1D) and $7.98837$ bits (quantum), approaching the theoretical maximum of $8.0$. Simultaneously, the histogram $\chi^2$ statistic drops from $25{,}365.8$ to $275.81$ and $259.97$---well below the $293.25$ critical threshold at $\alpha = 0.05$. As shown in Fig.~\ref{fig:corr}, high spatial correlation in the plaintext ($0.932$--$0.970$) is completely destroyed in all three directions ($|r_{xy}| \le 0.014$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{pixel_correlation.png}
+  \caption{Adjacent pixel correlation scatter plots in horizontal, vertical, and diagonal directions. Strong diagonal clustering in plaintext disappears into uniform noise in the cipher image.}
+  \label{fig:corr}
+\end{figure}
+
+\subsection{Key Sensitivity ($10^{-10}$ Perturbations and Seed Change)}
+Table~\ref{tab:sensitivity} and Fig.~\ref{fig:sensitivity} quantify decryption fidelity under minimal key modifications. With the exact key, recovery is mathematically lossless ($\text{MSE}=0.00$, $\text{PSNR}=\infty$, $\text{SSIM}=1.0000$, $100.00\%$ pixel match). Perturbing $x_0$ by $+10^{-10}$, $r$ by $+10^{-10}$, or changing the permutation seed to $43$ collapses SSIM to $0.0027$--$0.0062$ and yields $\text{MSE} > 10{,}689$ ($<0.5\%$ random pixel coincidences).
+
+\begin{table}[t]
+  \centering
+  \caption{Decryption and Key Sensitivity Experiments}
+  \label{tab:sensitivity}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Test Case} & \textbf{MSE} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Match \%} \\
+    \midrule
+    Correct Key & 0.00 & $\infty$ & 1.0000 & 100.00\% \\
+    Wrong $x_0 + 10^{-10}$ & 10689.1 & 7.84 & 0.0062 & 0.48\% \\
+    Wrong $r + 10^{-10}$ & 10879.2 & 7.76 & 0.0027 & 0.39\% \\
+    Seed = 43 & 10885.5 & 7.76 & 0.0050 & 0.36\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{key_sensitivity.png}
+  \caption{Decryption sensitivity across exact key recovery versus $10^{-10}$ perturbations in $x_0$, $r$, and single-unit seed shift.}
+  \label{fig:sensitivity}
+\end{figure*}
+
+\subsection{Logistic Parameter Sweep ($r = 2.80 \to 3.999$)}
+Table~\ref{tab:sweep} and Fig.~\ref{fig:sweep} examine encryption quality across ten values of control parameter $r$. In the periodic regime ($r \le 3.50$), negative Lyapunov exponents ($\lambda < 0$) restrict the chaotic keystream to $1$--$4$ repeating states (keystream entropy $0.000$--$2.000$ bits), failing to scramble spatial structure (permuted residual $|r_{xy}| = 0.6419$--$0.9128$). Crossing the Feigenbaum accumulation point near $r \approx 3.57$ transitions $\lambda$ positive ($+0.1887$ at $r=3.60$ up to $+0.6807$ at $r=3.999$), raising keystream entropy above $7.95$ bits and collapsing permutation correlation below $0.015$.
+
+\begin{table}[t]
+  \centering
+  \caption{Parameter Sweep Across Control Parameter $r$}
+  \label{tab:sweep}
+  \begin{tabular}{cccccc}
+    \toprule
+    $r$ & \textbf{Lyapunov $\lambda$} & \textbf{Key Ent.} & \textbf{Perm $|r_{xy}|$} & \textbf{Cipher Ent.} & $\chi^2$ \\
+    \midrule
+    2.800 & -0.2231 & 0.000 & 0.9128 & 7.9880 & 271.0 \\
+    3.200 & -0.9163 & 1.000 & 0.8808 & 7.9888 & 252.9 \\
+    3.500 & -0.8725 & 2.000 & 0.6419 & 7.9891 & 248.1 \\
+    3.600 & +0.1887 & 7.953 & 0.0059 & 7.9894 & 239.9 \\
+    3.700 & +0.3601 & 7.956 & 0.0065 & 7.9887 & 256.8 \\
+    3.800 & +0.4303 & 7.960 & 0.0072 & 7.9882 & 267.7 \\
+    3.900 & +0.4995 & 7.952 & 0.0094 & 7.9895 & 238.8 \\
+    3.950 & +0.5795 & 7.950 & 0.0146 & 7.9896 & 236.3 \\
+    3.990 & +0.6476 & 7.956 & 0.0055 & 7.9879 & 275.8 \\
+    3.999 & +0.6807 & 7.955 & 0.0083 & 7.9883 & 267.8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{parameter_sweep.png}
+  \caption{Chaos onset across $r$: keystream entropy saturation, collapse of scrambling residual correlation, and positive Lyapunov transition above $r=3.57$.}
+  \label{fig:sweep}
+\end{figure}
+
+\subsection{One-Pixel Differential Avalanche (NPCR and UACI)}
+To resist chosen-plaintext differential cryptanalysis, a single plaintext pixel at coordinate $[64,64]$ was incremented by $+1$ before re-encrypting under the same key. Because bidirectional CBC diffusion propagates changes both forward and backward across the scrambled array, $99.7314\%$ of ciphertext pixels changed (1D) and $99.6887\%$ (quantum), with $\text{UACI} = 33.0600\%$ and $33.2683\%$ respectively (Fig.~\ref{fig:diff}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{differential_attack.png}
+  \caption{Differential avalanche heatmap $|C_1 - C_2|$ resulting from a single $+1$ intensity change at pixel $[64, 64]$.}
+  \label{fig:diff}
+\end{figure}
+
+\subsection{Multi-Image Generalization Benchmark}
+To confirm that cryptographic strength is independent of input image statistics, the pipeline was benchmarked across all five built-in $128\times128$ test images: \emph{Cameraman}, \emph{Astronaut}, \emph{Coins}, \emph{Chelsea}, and a synthetic \emph{Quantum Mandala}. As shown in Table~\ref{tab:multi}, every test image passes the $\chi^2 < 293.25$ uniformity test, achieves cipher entropy $\ge 7.9877$ bits, exhibits $\text{NPCR} \ge 99.69\%$, and recovers with exact $\text{MSE} = 0.0$ and $\text{SSIM} = 1.0000$.
+
+\begin{table*}[t]
+  \centering
+  \caption{Multi-Image Benchmark Performance Across Five $128\times128$ Datasets ($x_0=0.5, r=3.99, s=42$)}
+  \label{tab:multi}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Benchmark Image} & \textbf{Plain Entropy} & \textbf{Cipher Entropy} & \textbf{Chi-Square ($\chi^2$)} & \textbf{Cipher Mean $|r_{xy}|$} & \textbf{NPCR / UACI (\%)} & \textbf{Recovery MSE / SSIM} \\
+    \midrule
+    Cameraman & 7.0706 & 7.9879 & 275.8 (Pass) & 0.0098 & 99.73 / 33.06 & 0.0 / 1.0000 \\
+    Astronaut & 7.4727 & 7.9877 & 279.7 (Pass) & 0.0097 & 99.69 / 33.65 & 0.0 / 1.0000 \\
+    Coins & 7.4798 & 7.9898 & 228.9 (Pass) & 0.0094 & 99.69 / 33.20 & 0.0 / 1.0000 \\
+    Chelsea & 6.9683 & 7.9908 & 209.9 (Pass) & 0.0094 & 99.73 / 33.45 & 0.0 / 1.0000 \\
+    Mandala & 7.6799 & 7.9883 & 267.6 (Pass) & 0.0061 & 99.72 / 32.97 & 0.0 / 1.0000 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\section{Software Architecture and Interactive Web Lab}
+The project is organized into a modular, fully tested Python package paired with a zero-dependency client-side web studio hosted publicly via GitHub Pages (Table~\ref{tab:modules}). Every cryptographic primitive in Python has a bit-accurate counterpart in JavaScript, ensuring identical behavior between offline batch benchmarks and live browser demonstrations.
+
+\begin{table}[t]
+  \centering
+  \caption{Software Modules and Automated Verification Coverage}
+  \label{tab:modules}
+  \begin{tabular}{lp{0.34\columnwidth}p{0.26\columnwidth}}
+    \toprule
+    \textbf{Module / File} & \textbf{Core Responsibility} & \textbf{Precision / Test} \\
+    \midrule
+    \texttt{chaos.py} & 1D Logistic \& 3D Quantum Logistic, $\lambda$ & 50-digit \texttt{Decimal}, SHA-256 \\
+    \texttt{frqi.py} & $128\times128$ prep, FRQI $\theta$, Pauli-$X$, $R_y$ & Max norm err $2.22\times10^{-16}$ \\
+    \texttt{cipher.py} & Bijection $\pi$, bidirectional CBC diffusion & Exact mod-256 inverse \\
+    \texttt{metrics.py} & Entropy, $\chi^2$, corr., NPCR, UACI, SSIM & Verified vs. \texttt{skimage} \\
+    \texttt{crypto-engine.js} & Client-side mirror of Python pipeline & 32-digit \texttt{BigInt} \\
+    \texttt{test\_quantum\_crypto.py} & Norm, lossless recovery, $10^{-10}$, NPCR & 4/4 tests passing (3.5 s) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Interactive Browser Visualization Modules}
+To make abstract quantum-chaotic state transformations tangible during live evaluation, the web laboratory implements five synchronized interactive instruments (Fig.~\ref{fig:web}):
+\begin{itemize}
+  \item \textbf{Animated 5-Stage Pipeline Theater:} Visualizes progressive row-scan encryption, cubic-eased pixel particle scrambling along chaotic trajectories, CBC diffusion, and exact inverse recovery, with live image upload.
+  \item \textbf{Drag-to-Orbit 3D FRQI Bloch Sphere:} Hovering any pixel updates the 3D Bloch vector $(\sin\theta\cos\phi, \sin\theta\sin\phi, \cos\theta)$ alongside $P(|0\rangle)$ and $P(|1\rangle)$.
+  \item \textbf{Split-Wipe Visual Comparator:} Real-time dragging across a split canvas comparing Plaintext against Ciphertext, FRQI phase angles, or Decrypted output.
+  \item \textbf{3-Mode Chaos Dynamics Explorer:} Interactive Bifurcation diagram ($r \in [2.6, 4.0]$), Cobweb staircase map, and 65-iteration orbit divergence graph ($x_0$ vs. $x_0 + 10^{-10}$).
+  \item \textbf{Simultaneous 4-Way Attack and Progressive Sweep:} Tests Correct Key, $x_0 + \Delta$, $r + 10^{-10}$, and $\text{Seed}+1$ side-by-side, plus non-blocking 10-point $r$-sweeps and PNG/JSON exports.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.72, every node/.style={transform shape}]
+    \node[draw=qcyan, fill=qcyan!10, rounded corners=3pt, minimum width=2.8cm, minimum height=1.1cm, align=center, font=\footnotesize\bfseries] (in) at (0,2.2) {Image \& Key Inputs\\\texttt{\scriptsize 128x128 | x0,r,seed}};
+    \node[draw=qviolet, fill=qviolet!10, rounded corners=3pt, minimum width=2.8cm, minimum height=1.1cm, align=center, font=\footnotesize\bfseries] (eng) at (3.6,2.2) {32-Digit BigInt Engine\\\texttt{\scriptsize FRQI + Chaos + CBC}};
+    \node[draw=qemerald, fill=qemerald!10, rounded corners=3pt, minimum width=2.8cm, minimum height=1.1cm, align=center, font=\footnotesize\bfseries] (out) at (7.2,2.2) {Live Metrics \& Export\\\texttt{\scriptsize H, Chi2, NPCR, SSIM}};
+    \draw[-{Latex}] (in) -- (eng);
+    \draw[-{Latex}] (eng) -- (out);
+
+    \node[draw=gray!70, fill=gray!5, rounded corners=3pt, minimum width=2.1cm, minimum height=0.95cm, align=center, font=\scriptsize\bfseries] (v1) at (-0.4,0.2) {5-Stage Theater\\\texttt{\tiny Particle Morph}};
+    \node[draw=gray!70, fill=gray!5, rounded corners=3pt, minimum width=2.1cm, minimum height=0.95cm, align=center, font=\scriptsize\bfseries] (v2) at (2.2,0.2) {3D Bloch \& Wipe\\\texttt{\tiny Qubit Inspector}};
+    \node[draw=gray!70, fill=gray!5, rounded corners=3pt, minimum width=2.1cm, minimum height=0.95cm, align=center, font=\scriptsize\bfseries] (v3) at (4.9,0.2) {Chaos Explorer\\\texttt{\tiny Bifurc / Cobweb}};
+    \node[draw=gray!70, fill=gray!5, rounded corners=3pt, minimum width=2.1cm, minimum height=0.95cm, align=center, font=\scriptsize\bfseries] (v4) at (7.5,0.2) {4-Way \& Sweep\\\texttt{\tiny 1e-10 / NPCR}};
+
+    \draw (eng.south) -- (3.6,1.15);
+    \draw (-0.4,1.15) -- (7.5,1.15);
+    \draw (-0.4,1.15) -- (v1.north);
+    \draw (2.2,1.15) -- (v2.north);
+    \draw (4.9,1.15) -- (v3.north);
+    \draw (7.5,1.15) -- (v4.north);
+  \end{tikzpicture}
+  \caption{Client-side architecture of the interactive GitHub Pages web studio executing all FRQI, chaos, and statistical diagnostics locally in the browser.}
+  \label{fig:web}
+\end{figure}
+
+\section{Cryptanalytic Threat Model and Discussion}
+Evaluating the proposed scheme against standard multimedia cryptanalytic threat models demonstrates robust security properties \cite{shannon1949,biham1991}:
+\begin{itemize}
+  \item \textbf{Statistical and Ciphertext-Only Attacks:} Uniform intensity distributions ($\chi^2 = 209.9$--$279.7 < 293.25$), near-8-bit entropy ($7.9877$--$7.9908$), and decorrelated adjacent pixels ($|r_{xy}| < 0.015$) prevent histogram matching or local texture inference.
+  \item \textbf{Known/Chosen-Plaintext and Differential Attacks:} Because forward and backward CBC diffusion passes chain every pixel through modular addition and XOR feedback, modifying even 1 LSB of a single plaintext pixel alters $99.69$--$99.73\%$ of ciphertext pixels, defeating differential trails \cite{biham1991}.
+  \item \textbf{Key-Recovery and Brute-Force Attacks:} Both 1D logistic and 3D quantum logistic modes exhibit deterministic collapse under $10^{-10}$ key offsets ($\text{SSIM} \le 0.0062$), forcing an attacker to search an intractably large floating/fixed-point parameter space.
+\end{itemize}
+
+\section{Limitations, Future Scope, and Conclusion}
+While the current implementation targets $128\times128$ single-channel grayscale imagery for rapid interactive visualization, the architecture extends directly to 24-bit RGB images by assigning three color qubits ($|I_{\text{RGB}}\rangle$) and performing cross-channel chaotic diffusion. Future extensions include executing scaled patch circuits ($8\times8$) on Qiskit/IBM Quantum hardware backends, integrating hash-derived plaintext key binding (SHA-256 of input pixels) for dynamic per-frame video keys, and evaluating robustness under salt-and-pepper channel noise and cropping attacks.
+
+In conclusion, this project presents a rigorous, end-to-end simulation and interactive web platform for FRQI quantum-inspired image encryption and decryption based on logistic quantum chaos. Across all six experimental protocols and five benchmark datasets, the scheme guarantees exact lossless reconstruction ($\text{MSE}=0$, $\text{PSNR}=\infty$, $\text{SSIM}=1.0000$), high ciphertext randomness ($H \approx 7.99$ bits), and uncompromising sensitivity to $10^{-10}$ key variations.
+
+\subsection*{Team Contributions}
+All four team members contributed collaboratively across algorithm design, Python implementation, empirical benchmarking, interactive web engineering, and IEEE documentation: \textbf{Aman Rastogi (250294)}, \textbf{Harnoor Singh (250385)}, \textbf{Ronak Jain (250904)}, and \textbf{Ekta (250374)}.
+
+\begin{thebibliography}{8}
+\bibitem{wang2022} M. Wang, Y. Wang, J. Song, \emph{et al.}, ``An image encryption scheme based on logistic quantum chaos,'' \emph{Entropy}, vol. 24, no. 2, p. 251, Feb. 2022.
+\bibitem{le2011} P. Q. Le, F. Dong, and K. Hirota, ``A flexible representation of quantum images for polynomial preparation, image compression, and processing operations,'' \emph{Quantum Inf. Process.}, vol. 10, no. 1, pp. 63--84, Feb. 2011.
+\bibitem{goggin1990} M. E. Goggin, B. Sundaram, and P. W. Milonni, ``Quantum logistic map,'' \emph{Phys. Rev. A}, vol. 41, no. 10, pp. 5705--5708, May 1990.
+\bibitem{wu2011} Y. Wu, J. P. Noonan, and S. Agaian, ``NPCR and UACI randomness tests for image encryption,'' \emph{Cyber J. Multidiscip. J. Sci. Technol.}, vol. 1, no. 2, pp. 31--38, Apr. 2011.
+\bibitem{wang2004} Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli, ``Image quality assessment: From error visibility to structural similarity,'' \emph{IEEE Trans. Image Process.}, vol. 13, no. 4, pp. 600--612, Apr. 2004.
+\bibitem{shannon1949} C. E. Shannon, ``Communication theory of secrecy systems,'' \emph{Bell Syst. Tech. J.}, vol. 28, no. 4, pp. 656--715, Oct. 1949.
+\bibitem{yan2016} F. Yan, A. M. Iliyasu, and S. E. Venegas-Andraca, ``A survey of quantum image representations,'' \emph{Quantum Inf. Process.}, vol. 15, no. 1, pp. 1--35, Jan. 2016.
+\bibitem{biham1991} E. Biham and A. Shamir, ``Differential cryptanalysis of DES-like cryptosystems,'' \emph{J. Cryptol.}, vol. 4, no. 1, pp. 3--72, Jan. 1991.
+\end{thebibliography}
+
+\end{document}
