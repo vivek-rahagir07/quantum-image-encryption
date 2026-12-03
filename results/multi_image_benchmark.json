@@ -1,0 +1,67 @@
+[
+  {
+    "name": "cameraman",
+    "plain_entropy": 7.070585695113909,
+    "cipher_entropy": 7.987943263542755,
+    "chi_square": 275.8125,
+    "passes_chi2": true,
+    "cipher_corr_abs": 0.00984371796602554,
+    "npcr": 99.7314453125,
+    "uaci": 33.05996763939951,
+    "mse": 0.0,
+    "ssim": 1.0,
+    "enc_ms": 102.31395799200982
+  },
+  {
+    "name": "astronaut",
+    "plain_entropy": 7.472656855003525,
+    "cipher_entropy": 7.987704736329703,
+    "chi_square": 279.6875,
+    "passes_chi2": true,
+    "cipher_corr_abs": 0.009714981600217944,
+    "npcr": 99.69482421875,
+    "uaci": 33.647532743566174,
+    "mse": 0.0,
+    "ssim": 1.0,
+    "enc_ms": 99.09337502904236
+  },
+  {
+    "name": "coins",
+    "plain_entropy": 7.47977089302257,
+    "cipher_entropy": 7.989849244859947,
+    "chi_square": 228.90625,
+    "passes_chi2": true,
+    "cipher_corr_abs": 0.009408159076702364,
+    "npcr": 99.688720703125,
+    "uaci": 33.20200003829656,
+    "mse": 0.0,
+    "ssim": 1.0,
+    "enc_ms": 99.25533295609057
+  },
+  {
+    "name": "chelsea",
+    "plain_entropy": 6.968266213058972,
+    "cipher_entropy": 7.990782645199202,
+    "chi_square": 209.9375,
+    "passes_chi2": true,
+    "cipher_corr_abs": 0.009438248251809585,
+    "npcr": 99.7314453125,
+    "uaci": 33.44666724111519,
+    "mse": 0.0,
+    "ssim": 1.0,
+    "enc_ms": 99.1419170750305
+  },
+  {
+    "name": "mandala",
+    "plain_entropy": 7.679942621178951,
+    "cipher_entropy": 7.988269119106384,
+    "chi_square": 267.625,
+    "passes_chi2": true,
+    "cipher_corr_abs": 0.006134746098628824,
+    "npcr": 99.71923828125,
+    "uaci": 32.9696356081495,
+    "mse": 0.0,
+    "ssim": 1.0,
+    "enc_ms": 98.53741608094424
+  }
+]
