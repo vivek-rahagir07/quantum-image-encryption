@@ -113,6 +113,8 @@ def run_all_experiments(sample_name: str = "cameraman") -> dict:
     q_key = ChaosKey(x0=0.5, r=3.99, seed=42, mode="quantum_logistic", beta=4.5)
     q_enc = encrypt_image(img, q_key)
     q_dec = decrypt_image(q_enc.cipher, q_key)
+    q_enc_mod = encrypt_image(img_mod, q_key)
+    q_diff_metrics = npcr_uaci(q_enc.cipher, q_enc_mod.cipher)
     q_cipher_metrics = compute_cipher_metrics(q_enc.cipher, elapsed_ms=q_enc.elapsed_ms)
     q_rec_metrics = compute_recovery_metrics(img, q_dec.decrypted, elapsed_ms=q_dec.elapsed_ms)
 
@@ -133,6 +135,7 @@ def run_all_experiments(sample_name: str = "cameraman") -> dict:
         "quantum_logistic_mode": {
             "cipher_metrics": q_cipher_metrics,
             "recovery_metrics": q_rec_metrics,
+            "one_pixel_change": q_diff_metrics,
         },
     }
 
@@ -173,7 +176,7 @@ def _plot_pipeline_and_histograms(img, enc, dec_ok):
     axes[1, 3].axis("off")
 
     fig.suptitle("FRQI Quantum-Chaotic Encryption & Decryption Pipeline", fontsize=14, fontweight="bold")
-    fig.tight_layout()
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(FIGURES_DIR / "pipeline_overview.png", dpi=180)
     plt.close(fig)
 
@@ -190,7 +193,7 @@ def _plot_key_sensitivity(img, d_ok, d_x0, d_r, d_seed, r_ok, r_x0, r_r, r_seed)
         ax.set_title(title, fontsize=10, fontweight="bold")
         ax.axis("off")
     fig.suptitle("Key Sensitivity Experiments (10⁻¹⁰ Perturbation & Seed Change)", fontsize=13, fontweight="bold")
-    fig.tight_layout()
+    fig.tight_layout(rect=[0, 0, 1, 0.88])
     fig.savefig(FIGURES_DIR / "key_sensitivity.png", dpi=180)
     plt.close(fig)
 
@@ -216,7 +219,7 @@ def _plot_correlations(img, cipher):
         axes[1, col].set_ylim(0, 255)
 
     fig.suptitle("Adjacent Pixel Correlation: Plaintext vs Encrypted", fontsize=13, fontweight="bold")
-    fig.tight_layout()
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
     fig.savefig(FIGURES_DIR / "pixel_correlation.png", dpi=180)
     plt.close(fig)
 
@@ -249,7 +252,7 @@ def _plot_parameter_sweep(sweep):
     axes[2].legend()
 
     fig.suptitle("Logistic Parameter r Sweep: Chaos Onset & Scrambling Quality", fontsize=13, fontweight="bold")
-    fig.tight_layout()
+    fig.tight_layout(rect=[0, 0, 1, 0.89])
     fig.savefig(FIGURES_DIR / "parameter_sweep.png", dpi=180)
     plt.close(fig)
 
@@ -269,7 +272,7 @@ def _plot_differential_attack(c1, c2, diff_metrics):
     axes[2].axis("off")
 
     fig.suptitle("One-Pixel Change Differential Attack (Avalanche Test)", fontsize=13, fontweight="bold")
-    fig.tight_layout()
+    fig.tight_layout(rect=[0, 0, 1, 0.89])
     fig.savefig(FIGURES_DIR / "differential_attack.png", dpi=180)
     plt.close(fig)
 

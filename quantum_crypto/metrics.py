@@ -13,7 +13,8 @@ def information_entropy(image: np.ndarray) -> float:
     hist = np.bincount(image.ravel(), minlength=256).astype(np.float64)
     probs = hist / hist.sum()
     probs = probs[probs > 0]
-    return float(-np.sum(probs * np.log2(probs)))
+    val = float(-np.sum(probs * np.log2(probs)))
+    return 0.0 if val == 0.0 else val
 
 def chi_square_uniformity(image: np.ndarray) -> dict[str, float]:
     """Compute histogram chi-square uniformity statistic against uniform distribution."""
