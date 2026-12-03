@@ -545,6 +545,10 @@ progress {
   cursor: grabbing;
 }
 
+#chaos-canvas {
+  cursor: crosshair;
+}
+
 .ket-box {
   font-family: var(--mono);
   font-size: 0.8rem;
@@ -831,6 +835,12 @@ progress {
   font-family: var(--mono);
   font-size: 0.68rem;
   color: var(--muted);
+  text-align: left;
+}
+
+.sweep-thumb-card:hover {
+  border-color: var(--accent);
+  color: var(--text);
 }
 
 .sweep-thumb-card canvas {

@@ -116,10 +116,11 @@ def generate_quantum_logistic_sequence(
         two = Decimal(2)
 
         def step(xv: Decimal, yv: Decimal, zv: Decimal) -> tuple[Decimal, Decimal, Decimal]:
-            nx = r_dec * (xv - xv * xv) - r_dec * zv
+            nx = (r_dec * (xv - xv * xv) - r_dec * zv) % Decimal(1)
             ny = -yv * e_neg_2b + e_neg_b * r_dec * ((two - two * xv) * yv - two * xv * zv)
             nz = -zv * e_neg_2b + e_neg_b * r_dec * ((two - two * xv) * zv - two * xv * yv - xv)
-            nx = max(Decimal("1e-12"), min(Decimal("0.999999999999"), nx))
+            if nx == 0:
+                nx = Decimal("0.013719")
             return nx, ny, nz
 
         for _ in range(burn_in):

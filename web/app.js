@@ -15,6 +15,8 @@
   let blochSpinAngle = 0.4;
   let blochPitch = 0.35;
   let isDraggingBloch = false;
+  let isDraggingWipe = false;
+  let isDraggingChaos = false;
   let dragLastX = 0;
   let dragLastY = 0;
   let circuitPhase = 0;
@@ -113,7 +115,23 @@
     rose: "#e11d48",
   };
 
+  function sanitizeKeyInputs() {
+    let x0Num = parseFloat(els.keyX0.value);
+    if (!Number.isFinite(x0Num) || x0Num <= 0 || x0Num >= 1) {
+      els.keyX0.value = "0.5";
+    }
+    let rNum = parseFloat(els.keyR.value);
+    if (!Number.isFinite(rNum) || rNum < 2.0 || rNum > 4.0) {
+      els.keyR.value = "3.99";
+    }
+    const seedNum = parseInt(els.keySeed.value, 10);
+    if (!Number.isFinite(seedNum)) {
+      els.keySeed.value = "42";
+    }
+  }
+
   function getKey() {
+    sanitizeKeyInputs();
     return {
       x0: els.keyX0.value.trim() || "0.5",
       r: els.keyR.value.trim() || "3.99",
@@ -122,6 +140,13 @@
       beta: 4.5,
       burnIn: 220,
     };
+  }
+
+  function genActiveSeq(length, x0Str, rStr, burnIn, mode) {
+    if (mode === "quantum_logistic") {
+      return QC.generateQuantumLogisticSequence(length, x0Str, rStr, 4.5, burnIn);
+    }
+    return QC.generateLogisticSequence(length, x0Str, rStr, burnIn);
   }
 
   function phaseColor(tNorm) {
@@ -358,7 +383,8 @@
       ctx.strokeStyle = g.color;
       ctx.lineWidth = hi ? 2.2 : 1.6;
       ctx.beginPath();
-      ctx.roundRect(g.x - g.w / 2, gy - g.h / 2, g.w, g.h, 7);
+      if (ctx.roundRect) ctx.roundRect(g.x - g.w / 2, gy - g.h / 2, g.w, g.h, 7);
+      else ctx.rect(g.x - g.w / 2, gy - g.h / 2, g.w, g.h);
       ctx.fill();
       ctx.stroke();
 
@@ -499,14 +525,24 @@
     ctx.fillRect(0, 0, cw, ch);
 
     ctx.fillStyle = "rgba(2, 132, 199, 0.34)";
-    for (let px = 0; px < cw; px++) {
-      const r = 2.6 + (px / cw) * 1.4;
+    const padL = 38;
+    const padR = 14;
+    const padT = 14;
+    const padB = 24;
+    const pw = cw - padL - padR;
+    const ph = ch - padT - padB;
+
+    ctx.strokeStyle = C.grid;
+    ctx.strokeRect(padL, padT, pw, ph);
+
+    for (let px = 0; px < pw; px++) {
+      const r = 2.6 + (px / pw) * 1.4;
       let x = 0.5;
       for (let i = 0; i < 120; i++) x = r * x * (1 - x);
       for (let i = 0; i < 65; i++) {
         x = r * x * (1 - x);
-        const py = ch - 18 - x * (ch - 32);
-        ctx.fillRect(px, py, 1.4, 1.4);
+        const py = padT + ph - x * ph;
+        ctx.fillRect(padL + px, py, 1.4, 1.4);
       }
     }
     return off;
@@ -522,34 +558,48 @@
     const lyap = QC.computeLyapunov(rVal);
     els.chaosBadge.textContent = `λ = ${lyap >= 0 ? "+" : ""}${lyap.toFixed(3)} (${lyap > 0 ? "Chaotic" : "Periodic"})`;
 
+    const padL = 38;
+    const padR = 14;
+    const padT = 14;
+    const padB = 24;
+    const pw = cw - padL - padR;
+    const ph = ch - padT - padB;
+
     if (chaosView === "bifurcation") {
-      els.chaosDesc.textContent = "Bifurcation across r ∈ [2.6, 4.0] with live r cursor & trajectory";
+      els.chaosDesc.textContent = "Drag across the diagram to sweep r ∈ [2.6, 4.0] live";
       if (!bifurcationBitmap) bifurcationBitmap = buildBifurcationCache(cw, ch);
       ctx.drawImage(bifurcationBitmap, 0, 0);
 
       ctx.fillStyle = C.muted;
       ctx.font = "11px ui-monospace, monospace";
-      ctx.fillText("r = 2.6", 8, ch - 5);
-      ctx.fillText("r = 3.57 (chaos onset)", cw * 0.62, ch - 5);
-      ctx.fillText("4.0", cw - 28, ch - 5);
+      ctx.textAlign = "right";
+      ctx.fillText("1.0", padL - 6, padT + 8);
+      ctx.fillText("0.5", padL - 6, padT + ph * 0.5 + 4);
+      ctx.fillText("0.0", padL - 6, padT + ph);
+      ctx.textAlign = "left";
+      ctx.fillText("r = 2.6", padL, ch - 6);
+      ctx.fillText("r = 3.57 (chaos onset)", padL + pw * 0.64, ch - 6);
+      ctx.textAlign = "right";
+      ctx.fillText("4.0", cw - padR, ch - 6);
+      ctx.textAlign = "left";
 
-      const rx = ((rVal - 2.6) / 1.4) * cw;
+      const rx = padL + ((rVal - 2.6) / 1.4) * pw;
       ctx.strokeStyle = C.rose;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
-      ctx.moveTo(rx, 6);
-      ctx.lineTo(rx, ch - 18);
+      ctx.moveTo(rx, padT);
+      ctx.lineTo(rx, padT + ph);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const seq = QC.generateLogisticSequence(45, key.x0, key.r, 50);
+      const seq = genActiveSeq(45, key.x0, key.r, 50, key.mode);
       ctx.strokeStyle = C.violet;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       seq.forEach((v, i) => {
-        const x = (i / (seq.length - 1)) * (cw - 24) + 12;
-        const y = ch - 18 - v * (ch - 32);
+        const x = padL + 8 + (i / (seq.length - 1)) * (pw - 16);
+        const y = padT + ph - v * ph;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
@@ -562,11 +612,21 @@
 
     if (chaosView === "cobweb") {
       els.chaosDesc.textContent = `Cobweb map of xₙ₊₁ = ${rVal.toFixed(2)}·xₙ(1 − xₙ) from x₀ = ${key.x0}`;
-      const size = Math.min(cw - 40, ch - 30);
+      const size = Math.min(cw - 60, ch - 36);
       const ox = (cw - size) / 2;
-      const oy = ch - 16;
+      const oy = ch - 20;
       ctx.strokeStyle = C.grid;
       ctx.strokeRect(ox, oy - size, size, size);
+
+      ctx.fillStyle = C.muted;
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText("1.0", ox - 6, oy - size + 8);
+      ctx.fillText("0.5", ox - 6, oy - size * 0.5 + 4);
+      ctx.fillText("0.0", ox - 6, oy);
+      ctx.textAlign = "center";
+      ctx.fillText("xₙ", ox + size / 2, ch - 5);
+      ctx.textAlign = "left";
 
       ctx.strokeStyle = C.muted;
       ctx.lineWidth = 1.3;
@@ -582,7 +642,7 @@
       ctx.beginPath();
       for (let i = 0; i <= 100; i++) {
         const xv = i / 100;
-        const yv = rVal * xv * (1 - xv);
+        const yv = Math.min(1, rVal * xv * (1 - xv));
         const px = ox + xv * size;
         const py = oy - yv * size;
         if (i === 0) ctx.moveTo(px, py);
@@ -592,11 +652,11 @@
 
       let x = Math.max(0.001, Math.min(0.999, parseFloat(key.x0) || 0.5));
       ctx.strokeStyle = C.violet;
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.35;
       ctx.beginPath();
       ctx.moveTo(ox + x * size, oy);
       for (let step = 0; step < 36; step++) {
-        const y = rVal * x * (1 - x);
+        const y = Math.min(1, Math.max(0, rVal * x * (1 - x)));
         ctx.lineTo(ox + x * size, oy - y * size);
         ctx.lineTo(ox + y * size, oy - y * size);
         x = y;
@@ -605,14 +665,26 @@
       return;
     }
 
-    els.chaosDesc.textContent = "Divergence between x₀ and x₀ + 10⁻¹⁰ across iterations 0 → 64";
-    const s1 = QC.generateLogisticSequence(65, key.x0, key.r, 0);
-    const s2 = QC.generateLogisticSequence(65, QC.addDecimalStrings(key.x0, "1e-10"), key.r, 0);
-    const pad = { l: 42, r: 16, t: 22, b: 22 };
-    const pw = cw - pad.l - pad.r;
-    const ph = ch - pad.t - pad.b;
+    els.chaosDesc.textContent = `Divergence between x₀ and x₀ + 10⁻¹⁰ (${key.mode === "quantum_logistic" ? "3D Quantum Logistic" : "1D Logistic"})`;
+    const s1 = genActiveSeq(65, key.x0, key.r, 0, key.mode);
+    const s2 = genActiveSeq(65, QC.addDecimalStrings(key.x0, "1e-10"), key.r, 0, key.mode);
+    const dPad = { l: 44, r: 16, t: 24, b: 24 };
+    const dPw = cw - dPad.l - dPad.r;
+    const dPh = ch - dPad.t - dPad.b;
     ctx.strokeStyle = C.grid;
-    ctx.strokeRect(pad.l, pad.t, pw, ph);
+    ctx.strokeRect(dPad.l, dPad.t, dPw, dPh);
+
+    ctx.fillStyle = C.muted;
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.fillText("1.0", dPad.l - 6, dPad.t + 8);
+    ctx.fillText("0.5", dPad.l - 6, dPad.t + dPh * 0.5 + 4);
+    ctx.fillText("0.0", dPad.l - 6, dPad.t + dPh);
+    ctx.textAlign = "left";
+    [0, 16, 32, 48, 64].forEach((iter) => {
+      const ix = dPad.l + (iter / 64) * dPw;
+      ctx.fillText(String(iter), ix - 4, ch - 6);
+    });
 
     [
       [s1, C.cyan],
@@ -622,8 +694,8 @@
       ctx.lineWidth = 2;
       ctx.beginPath();
       seq.forEach((v, i) => {
-        const x = pad.l + (i / (seq.length - 1)) * pw;
-        const y = pad.t + ph - v * ph;
+        const x = dPad.l + (i / (seq.length - 1)) * dPw;
+        const y = dPad.t + dPh - v * dPh;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
@@ -631,8 +703,7 @@
     });
 
     ctx.fillStyle = C.muted;
-    ctx.font = "11px ui-monospace, monospace";
-    ctx.fillText("Blue: x₀   Red: x₀ + 10⁻¹⁰ (identical until ~iter 32, then completely diverged)", pad.l + 6, 15);
+    ctx.fillText("Blue: x₀   Red: x₀ + 10⁻¹⁰ (identical until ~iter 32, then diverged)", dPad.l + 4, 15);
   }
 
   function renderHistograms(plain, cipher) {
@@ -651,32 +722,47 @@
       if (hC[i] > maxBin) maxBin = hC[i];
     }
 
-    const barW = cw / 256;
+    const pad = { l: 38, r: 10, t: 22, b: 22 };
+    const pw = cw - pad.l - pad.r;
+    const ph = ch - pad.t - pad.b;
+    ctx.strokeStyle = C.grid;
+    ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    const barW = pw / 256;
     ctx.fillStyle = "rgba(2, 132, 199, 0.36)";
     for (let i = 0; i < 256; i++) {
-      const bh = (hP[i] / maxBin) * (ch - 28);
-      ctx.fillRect(i * barW, ch - 18 - bh, Math.max(1, barW), bh);
+      const bh = (hP[i] / maxBin) * ph;
+      ctx.fillRect(pad.l + i * barW, pad.t + ph - bh, Math.max(1, barW), bh);
     }
 
-    ctx.fillStyle = C.emerald;
+    ctx.fillStyle = "rgba(5, 150, 105, 0.45)";
     for (let i = 0; i < 256; i++) {
-      const bh = (hC[i] / maxBin) * (ch - 28);
-      ctx.fillRect(i * barW, ch - 18 - bh, Math.max(1, barW), 2.8);
+      const bh = (hC[i] / maxBin) * ph;
+      ctx.fillRect(pad.l + i * barW, pad.t + ph - bh, Math.max(1, barW), bh);
     }
 
-    const idealY = ch - 18 - ((N / 256) / maxBin) * (ch - 28);
+    const idealY = pad.t + ph - ((N / 256) / maxBin) * ph;
     ctx.strokeStyle = C.rose;
     ctx.lineWidth = 1.4;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.moveTo(0, idealY);
-    ctx.lineTo(cw, idealY);
+    ctx.moveTo(pad.l, idealY);
+    ctx.lineTo(pad.l + pw, idealY);
     ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.fillStyle = C.muted;
-    ctx.font = "11px ui-monospace, monospace";
-    ctx.fillText("Blue: Plaintext   Green: Cipher   Dashed: Uniform (64/bin)", 8, 14);
+    ctx.font = "10.5px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.fillText(String(Math.round(maxBin)), pad.l - 4, pad.t + 8);
+    ctx.fillText("64", pad.l - 4, idealY + 3);
+    ctx.fillText("0", pad.l - 4, pad.t + ph);
+    ctx.textAlign = "center";
+    [0, 64, 128, 192, 255].forEach((v) => {
+      ctx.fillText(String(v), pad.l + (v / 255) * pw, ch - 6);
+    });
+    ctx.textAlign = "left";
+    ctx.fillText("Blue: Plaintext   Green: Cipher   Dashed: Ideal Uniform (64)", pad.l, 14);
   }
 
   function renderCorrelationScatter(plain, cipher) {
@@ -688,15 +774,31 @@
     ctx.fillStyle = C.surface;
     ctx.fillRect(0, 0, cw, ch);
 
-    const halfW = cw / 2 - 14;
-    const plotH = ch - 34;
+    const halfW = cw / 2 - 22;
+    const plotH = ch - 42;
 
     function plotPanel(arr, xOffset, color, title) {
       ctx.strokeStyle = C.grid;
       ctx.strokeRect(xOffset, 22, halfW, plotH);
+
+      ctx.strokeStyle = C.grid;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(xOffset, 22 + plotH);
+      ctx.lineTo(xOffset + halfW, 22);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
       ctx.fillStyle = C.muted;
-      ctx.font = "11px ui-monospace, monospace";
-      ctx.fillText(title, xOffset + 4, 14);
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(title, xOffset, 14);
+      ctx.fillText("0", xOffset - 10, 22 + plotH);
+      ctx.fillText("255", xOffset - 20, 28);
+      ctx.fillText("0", xOffset, ch - 5);
+      ctx.textAlign = "right";
+      ctx.fillText("255", xOffset + halfW, ch - 5);
+      ctx.textAlign = "left";
 
       ctx.fillStyle = color;
       for (let i = 0; i < 1400; i++) {
@@ -712,8 +814,8 @@
 
     const pCorr = QC.adjacentCorrelation(plain)[dir];
     const cCorr = QC.adjacentCorrelation(cipher)[dir];
-    plotPanel(plain, 8, C.cyan, `Plaintext (${dir[0].toUpperCase()} r=${pCorr.toFixed(3)})`);
-    plotPanel(cipher, cw / 2 + 6, C.emerald, `Cipher (${dir[0].toUpperCase()} r=${cCorr.toFixed(4)})`);
+    plotPanel(plain, 22, C.cyan, `Plaintext (${dir[0].toUpperCase()} r=${pCorr.toFixed(3)})`);
+    plotPanel(cipher, cw / 2 + 12, C.emerald, `Cipher (${dir[0].toUpperCase()} r=${cCorr.toFixed(4)})`);
   }
 
   function runFourWaySensitivity() {
@@ -770,7 +872,7 @@
 
     for (const rv of rList) {
       const encR = QC.encryptImage(currentPlain, { ...base, r: String(rv) });
-      const ksSeq = QC.generateLogisticSequence(4096, base.x0, String(rv), 220);
+      const ksSeq = genActiveSeq(4096, base.x0, String(rv), 220, base.mode);
       const ksBytes = new Uint8Array(4096);
       for (let i = 0; i < 4096; i++) ksBytes[i] = Math.floor(ksSeq[i] * 1e9) & 255;
       const ksEnt = QC.informationEntropy(ksBytes);
@@ -778,8 +880,10 @@
       const lyap = QC.computeLyapunov(rv);
       results.push({ r: rv, lyap, ksEnt, permCorr });
 
-      const card = document.createElement("div");
+      const card = document.createElement("button");
+      card.type = "button";
       card.className = "sweep-thumb-card";
+      card.title = `Apply r = ${rv}`;
       const c = document.createElement("canvas");
       c.width = W;
       c.height = H;
@@ -787,6 +891,10 @@
       const lbl = document.createElement("div");
       lbl.textContent = `r=${rv} · λ=${lyap >= 0 ? "+" : ""}${lyap.toFixed(2)}`;
       card.append(c, lbl);
+      card.addEventListener("click", () => {
+        els.keyR.value = String(rv);
+        runPipeline(false);
+      });
       els.sweepThumbs.append(card);
     }
     lastSweep = results;
@@ -798,11 +906,28 @@
     ctx.fillStyle = C.surface;
     ctx.fillRect(0, 0, cw, ch);
 
-    const pad = { l: 48, r: 24, t: 28, b: 30 };
+    const pad = { l: 48, r: 24, t: 30, b: 30 };
     const pw = cw - pad.l - pad.r;
     const ph = ch - pad.t - pad.b;
     ctx.strokeStyle = C.grid;
     ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    const yZero = pad.t + ph - ((0.5 - 0) / 1.05) * ph;
+    ctx.strokeStyle = C.grid;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, yZero);
+    ctx.lineTo(pad.l + pw, yZero);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = C.muted;
+    ctx.font = "10.5px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.fillText("1.0", pad.l - 6, pad.t + 10);
+    ctx.fillText("0.5", pad.l - 6, yZero + 3);
+    ctx.fillText("0.0", pad.l - 6, pad.t + ph);
+    ctx.textAlign = "left";
 
     function drawSeries(values, minV, maxV, color, label, xLeg) {
       ctx.strokeStyle = color;
@@ -830,14 +955,16 @@
 
     drawSeries(results.map((d) => d.ksEnt / 8), 0, 1.05, C.cyan, "Keystream Entropy / 8", 52);
     drawSeries(results.map((d) => d.permCorr), 0, 1.05, C.rose, "Permuted |Corr| (ideal 0)", 255);
-    drawSeries(results.map((d) => (d.lyap + 1) / 2), 0, 1.05, C.emerald, "Normalized Lyapunov", 485);
+    drawSeries(results.map((d) => (d.lyap + 1) / 2), 0, 1.05, C.emerald, "Normalized Lyapunov (0.5 => λ=0)", 485);
 
     ctx.fillStyle = C.muted;
     ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "center";
     results.forEach((d, idx) => {
-      const x = pad.l + (idx / (results.length - 1)) * pw - 12;
+      const x = pad.l + (idx / (results.length - 1)) * pw;
       ctx.fillText(String(d.r), x, ch - 8);
     });
+    ctx.textAlign = "left";
   }
 
   function updateDiagnosticsAndTable(enc, dec) {
@@ -903,7 +1030,17 @@
     els.statusPill.textContent = "Running…";
     lastEnc = QC.encryptImage(currentPlain, key);
     lastDec = QC.decryptImage(lastEnc.cipher, key);
+    lastSweep = null;
+    els.sweepThumbs.innerHTML = "";
+
     renderChaosDiagram();
+    updateInspector(inspectedIdx);
+    updateDiagnosticsAndTable(lastEnc, lastDec);
+
+    const avalancheTab = document.getElementById("tab-avalanche");
+    if (avalancheTab && avalancheTab.getAttribute("aria-selected") === "true") {
+      runParameterSweep();
+    }
 
     if (!animated || motionPaused) {
       drawGrayscale(els.cPlain, currentPlain);
@@ -915,8 +1052,6 @@
       els.stageLabel.textContent = "Complete";
       els.progress.value = 100;
       els.statusPill.textContent = `Done · ${lastEnc.elapsedMs.toFixed(0)} ms`;
-      updateInspector(inspectedIdx);
-      updateDiagnosticsAndTable(lastEnc, lastDec);
       return;
     }
 
@@ -954,8 +1089,6 @@
     els.stageLabel.textContent = "Complete";
     els.progress.value = 100;
     els.statusPill.textContent = `Done · ${lastEnc.elapsedMs.toFixed(0)} ms`;
-    updateInspector(inspectedIdx);
-    updateDiagnosticsAndTable(lastEnc, lastDec);
   }
 
   function downloadCanvasPNG(bytes, filename) {
@@ -971,6 +1104,7 @@
 
   function exportReportJSON() {
     if (!lastEnc || !lastDec) return;
+    if (!lastSweep) runParameterSweep();
     const payload = {
       key: getKey(),
       plaintextEntropy: QC.informationEntropy(currentPlain),
@@ -1079,8 +1213,31 @@
     requestAnimationFrame(tick);
   }
 
+  function updateRFromChaosPointer(e) {
+    if (chaosView !== "bifurcation") return;
+    const rect = els.chaosCanvas.getBoundingClientRect();
+    const padL = (38 / els.chaosCanvas.width) * rect.width;
+    const padR = (14 / els.chaosCanvas.width) * rect.width;
+    const rel = Math.min(1, Math.max(0, (e.clientX - rect.left - padL) / (rect.width - padL - padR)));
+    const r = (2.6 + rel * 1.4).toFixed(3);
+    els.keyR.value = r;
+    renderChaosDiagram();
+  }
+
+  function updateWipeFromPointer(e) {
+    const rect = els.wipeCanvas.getBoundingClientRect();
+    const pct = Math.min(100, Math.max(0, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+    els.wipeSlider.value = String(pct);
+    renderWipeComparator();
+  }
+
   function bindEvents() {
     els.sampleSelect.addEventListener("change", () => loadSample(els.sampleSelect.value));
+    els.chaosMode.addEventListener("change", () => runPipeline(false));
+
+    [els.keyX0, els.keyR, els.keySeed].forEach((inp) => {
+      inp.addEventListener("change", () => runPipeline(false));
+    });
 
     els.imageUpload.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -1154,12 +1311,32 @@
 
     els.wipeSlider.addEventListener("input", renderWipeComparator);
     els.wipeMode.addEventListener("change", renderWipeComparator);
+    els.wipeCanvas.addEventListener("pointerdown", (e) => {
+      isDraggingWipe = true;
+      els.wipeCanvas.setPointerCapture(e.pointerId);
+      updateWipeFromPointer(e);
+    });
     els.wipeCanvas.addEventListener("pointermove", (e) => {
-      if (e.buttons !== 1) return;
-      const rect = els.wipeCanvas.getBoundingClientRect();
-      const pct = Math.min(100, Math.max(0, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-      els.wipeSlider.value = String(pct);
-      renderWipeComparator();
+      if (isDraggingWipe) updateWipeFromPointer(e);
+    });
+    els.wipeCanvas.addEventListener("pointerup", () => {
+      isDraggingWipe = false;
+    });
+
+    els.chaosCanvas.addEventListener("pointerdown", (e) => {
+      if (chaosView !== "bifurcation") return;
+      isDraggingChaos = true;
+      els.chaosCanvas.setPointerCapture(e.pointerId);
+      updateRFromChaosPointer(e);
+    });
+    els.chaosCanvas.addEventListener("pointermove", (e) => {
+      if (isDraggingChaos) updateRFromChaosPointer(e);
+    });
+    els.chaosCanvas.addEventListener("pointerup", () => {
+      if (isDraggingChaos) {
+        isDraggingChaos = false;
+        runPipeline(false);
+      }
     });
 
     document.querySelectorAll("[data-chaosview]").forEach((btn) => {

@@ -10,7 +10,7 @@
 
   function parseDecimalScaled(val) {
     let s = String(val).trim().toLowerCase();
-    if (!s) return 0n;
+    if (!s || !/^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/.test(s)) return 0n;
     let neg = false;
     if (s.startsWith("-")) {
       neg = true;
@@ -88,18 +88,16 @@
     let y = parseDecimalScaled("0.00125");
     let z = parseDecimalScaled("0.00075");
     const two = 2n * SCALE;
-    const minB = 10n ** BigInt(SCALE_DIGITS - 12);
-    const maxB = SCALE - minB;
 
     function step() {
       const x2 = (x * x) / SCALE;
-      let nx = (r * (x - x2)) / SCALE - (r * z) / SCALE;
+      let nx = ((r * (x - x2)) / SCALE - (r * z) / SCALE) % SCALE;
+      if (nx < 0n) nx += SCALE;
+      if (nx === 0n) nx = parseDecimalScaled("0.013719");
       const twoX = 2n * x;
       const factor = two - twoX;
       const ny = -(y * eNeg2B) / SCALE + (eNegB * r * ((factor * y) / SCALE - (twoX * z) / SCALE)) / SCALE2;
       const nz = -(z * eNeg2B) / SCALE + (eNegB * r * ((factor * z) / SCALE - (twoX * y) / SCALE - x)) / SCALE2;
-      if (nx < minB) nx = minB;
-      if (nx > maxB) nx = maxB;
       x = nx;
       y = ny;
       z = nz;
@@ -483,5 +481,6 @@
     computeLyapunov,
     decodeBase64Sample,
     generateLogisticSequence,
+    generateQuantumLogisticSequence,
   };
 })(window);

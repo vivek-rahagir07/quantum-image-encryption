@@ -42,19 +42,21 @@ class TestQuantumImageEncryption(unittest.TestCase):
             self.assertAlmostEqual(rec["ssim"], 1.0, places=6)
 
     def test_key_sensitivity_failures(self) -> None:
-        enc = encrypt_image(self.img, self.key)
+        for mode in ("logistic", "quantum_logistic"):
+            base_key = ChaosKey(x0=0.5, r=3.99, seed=42, mode=mode)
+            enc = encrypt_image(self.img, base_key)
 
-        for label, bad_key in [
-            ("x0+1e-10", self.key.with_delta(dx0="1e-10")),
-            ("r+1e-10", self.key.with_delta(dr="1e-10")),
-            ("seed43", self.key.with_delta(seed=43)),
-        ]:
-            with self.subTest(case=label):
-                dec = decrypt_image(enc.cipher, bad_key)
-                rec = compute_recovery_metrics(self.img, dec.decrypted)
-                self.assertFalse(rec["exact_match"])
-                self.assertGreater(rec["mse"], 5000.0)
-                self.assertLess(abs(rec["ssim"]), 0.1)
+            for label, bad_key in [
+                (f"{mode}:x0+1e-10", base_key.with_delta(dx0="1e-10")),
+                (f"{mode}:r+1e-10", base_key.with_delta(dr="1e-10")),
+                (f"{mode}:seed43", base_key.with_delta(seed=43)),
+            ]:
+                with self.subTest(case=label):
+                    dec = decrypt_image(enc.cipher, bad_key)
+                    rec = compute_recovery_metrics(self.img, dec.decrypted)
+                    self.assertFalse(rec["exact_match"])
+                    self.assertGreater(rec["mse"], 5000.0)
+                    self.assertLess(abs(rec["ssim"]), 0.1)
 
     def test_cipher_statistical_security_and_avalanche(self) -> None:
         enc1 = encrypt_image(self.img, self.key)
