@@ -431,9 +431,9 @@ def build_html() -> Path:
         </tr>
       </thead>
       <tbody>
-        <tr><td>Aman</td><td>250294</td></tr>
-        <tr><td>Harnoor</td><td>250385</td></tr>
-        <tr><td>Ronak</td><td>250904</td></tr>
+        <tr><td>Aman Rastogi</td><td>250294</td></tr>
+        <tr><td>Harnoor Singh</td><td>250385</td></tr>
+        <tr><td>Ronak Jain</td><td>250904</td></tr>
         <tr><td>Ekta</td><td>250374</td></tr>
       </tbody>
     </table>
@@ -448,7 +448,7 @@ def build_html() -> Path:
   <!-- ==================== PAGES 2+: IEEE TECHNICAL PAPER ==================== -->
   <header class="ieee-header">
     <h1 class="ieee-title">Quantum-Inspired Image Encryption and Decryption Based on FRQI Representation and Logistic Quantum Chaos</h1>
-    <p class="ieee-authors">Aman (250294), Harnoor (250385), Ronak (250904), and Ekta (250374)</p>
+    <p class="ieee-authors">Aman Rastogi (250294), Harnoor Singh (250385), Ronak Jain (250904), and Ekta (250374)</p>
     <p class="ieee-affil">School of Engineering and Technology, BML Munjal University, Gurugram, Haryana, India</p>
     <p class="ieee-url">Interactive Simulator: https://vivek-rahagir07.github.io/quantum-image-encryption/ &nbsp;|&nbsp; Repository: https://github.com/vivek-rahagir07/quantum-image-encryption</p>
   </header>
@@ -850,7 +850,7 @@ def build_html() -> Path:
     <p>In summary, this project presents a rigorous, end-to-end simulation and interactive web platform for FRQI quantum-inspired image encryption and decryption based on logistic quantum chaos. Across all six experimental protocols and five benchmark datasets, the scheme guarantees exact lossless reconstruction (MSE = 0, PSNR = &infin;, SSIM = 1.0000), high ciphertext randomness (H &approx; 7.99 bits), and uncompromising sensitivity to 10<sup>&minus;10</sup> key variations.</p>
 
     <h3 class="sub-head">Team Contributions</h3>
-    <p class="no-indent">All four team members contributed collaboratively across algorithm design, Python implementation, empirical benchmarking, interactive web engineering, and IEEE documentation: <strong>Aman (250294)</strong>, <strong>Harnoor (250385)</strong>, <strong>Ronak (250904)</strong>, and <strong>Ekta (250374)</strong>.</p>
+    <p class="no-indent">All four team members contributed collaboratively across algorithm design, Python implementation, empirical benchmarking, interactive web engineering, and IEEE documentation: <strong>Aman Rastogi (250294)</strong>, <strong>Harnoor Singh (250385)</strong>, <strong>Ronak Jain (250904)</strong>, and <strong>Ekta (250374)</strong>.</p>
 
     <h2 class="sec-head">References</h2>
     <ol class="refs">
