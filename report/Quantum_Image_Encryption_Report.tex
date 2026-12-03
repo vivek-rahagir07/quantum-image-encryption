@@ -187,17 +187,16 @@ Because $\theta_i / 2 \in [0, \pi/2]$ in (\ref{eq:frqi_state})--(\ref{eq:qubit})
 \end{figure*}
 
 \subsection{Bloch-Sphere Geometry and Reversible Gate Semantics}
-In single-qubit Bloch coordinates, (\ref{eq:qubit}) sweeps the prime meridian ($\phi = 0$) from the North Pole $|0\rangle$ ($P_i = 0$, $Z = +1$) to the South Pole $|1\rangle$ ($P_i = 255$, $Z = -1$), with expectation values $\langle Z \rangle_i = \cos\theta_i$ and $\langle X \rangle_i = \sin\theta_i$. Encryption manipulates these qubits via two strictly unitary ($\mathbf{U}^\dagger\mathbf{U} = \mathbf{I}$) gates controlled by extracted chaotic bits $b_i \in \{0,1\}$ and phase bytes $k^{\text{rot}}_i \in \{0,\dots,255\}$:
-\begin{enumerate}
-  \item \textbf{Controlled Pauli-$X$ Bit-Flip:} Whenever $b_i = 1$, applying $X = \begin{pmatrix}0 & 1 \\ 1 & 0\end{pmatrix}$ exchanges $|0\rangle \leftrightarrow |1\rangle$, reflecting the Bloch vector across the equator via $\theta_i \mapsto \pi - \theta_i$ ($\langle Z \rangle_i \mapsto -\langle Z \rangle_i$). On quantized 8-bit levels, this acts as exact bitwise inversion $P^{\text{flip}}_i = 255 - P_i$.
-  \item \textbf{Discrete $R_y$ Phase Rotation:} Rotating by a quantized angle $\Delta_i = \pi k^{\text{rot}}_i / 255$ executes $\mathbf{R}_y(\Delta_i) = \exp\!\left(-i \frac{\Delta_i}{2} Y\right)$. Wrapping the resulting intensity level cleanly around the discrete 256-level color ring avoids floating-point drift upon inversion:
-  \begin{equation}
-    P'_i = \bigl(P^{\text{flip}}_i + k^{\text{rot}}_i\bigr) \bmod 256,
-    \label{eq:ry_mod}
-  \end{equation}
-  where inverse rotation reduces algebraically to $(P'_i - k^{\text{rot}}_i) \bmod 256$ followed by reapplying $X$ ($X^\dagger = X$) wherever $b_i = 1$.
-\end{enumerate}
-Fig.~\ref{fig:circuit} illustrates how this reversible quantum color layer precedes spatial permutation and diffusion.
+In single-qubit Bloch coordinates, (\ref{eq:qubit}) sweeps the prime meridian ($\phi = 0$) from the North Pole $|0\rangle$ ($P_i = 0$, $Z = +1$) to the South Pole $|1\rangle$ ($P_i = 255$, $Z = -1$), with expectation values $\langle Z \rangle_i = \cos\theta_i$ and $\langle X \rangle_i = \sin\theta_i$. Encryption manipulates these qubits via two strictly unitary ($\mathbf{U}^\dagger\mathbf{U} = \mathbf{I}$) gates controlled by extracted chaotic bits $b_i \in \{0,1\}$ and phase bytes $k^{\text{rot}}_i \in \{0,\dots,255\}$.
+
+\smallskip\noindent\textit{1) Controlled Pauli-$X$ Bit-Flip:} Whenever $b_i = 1$, applying $X = \bigl[\begin{smallmatrix}0 & 1 \\ 1 & 0\end{smallmatrix}\bigr]$ exchanges $|0\rangle \leftrightarrow |1\rangle$, reflecting the Bloch vector across the equator via $\theta_i \mapsto \pi - \theta_i$ ($\langle Z \rangle_i \mapsto -\langle Z \rangle_i$). On quantized 8-bit levels, this acts as exact bitwise inversion $P^{\text{flip}}_i = 255 - P_i$.
+
+\smallskip\noindent\textit{2) Discrete $R_y$ Phase Rotation:} Rotating by a quantized angle $\Delta_i = \pi k^{\text{rot}}_i / 255$ executes $\mathbf{R}_y(\Delta_i) = \exp\!\left(-i \frac{\Delta_i}{2} Y\right)$. Wrapping the resulting intensity level cleanly around the discrete 256-level color ring avoids floating-point drift upon inversion:
+\begin{equation}
+  P'_i = \bigl(P^{\text{flip}}_i + k^{\text{rot}}_i\bigr) \bmod 256,
+  \label{eq:ry_mod}
+\end{equation}
+where inverse rotation reduces algebraically to $(P'_i - k^{\text{rot}}_i) \bmod 256$ followed by reapplying $X$ ($X^\dagger = X$) wherever $b_i = 1$. Fig.~\ref{fig:circuit} illustrates how this reversible quantum color layer precedes spatial permutation and diffusion.
 
 \section{High-Precision Chaos and Cryptographic Architecture}
 \label{sec:chaos_cipher}
@@ -226,8 +225,10 @@ which differs from $f(0.5)$ only at the $20$th decimal digit! Under 64-bit \text
 To guard against phase-space reconstruction attacks targeting 1D manifolds, the cipher optionally runs the coupled 3D Quantum Logistic map~\cite{wang2022,akhshani2012} incorporating lowest-order quantum correlation fluctuations $y_k, z_k$ with dissipation constant $\beta = 4.5$:
 \begin{align}
   x_{k+1} &= \bigl(r(x_k - x_k^2) - r\, z_k\bigr) \bmod 1, \label{eq:qlog_x} \\
-  y_{k+1} &= -y_k e^{-2\beta} + e^{-\beta} r\bigl[(2 - 2x_k)y_k - 2x_k z_k\bigr], \label{eq:qlog_y} \\
-  z_{k+1} &= -z_k e^{-2\beta} + e^{-\beta} r\bigl[(2 - 2x_k)z_k - 2x_k y_k - x_k\bigr], \label{eq:qlog_z}
+  y_{k+1} &= -y_k e^{-2\beta} \nonumber \\
+          &\quad + e^{-\beta} r\bigl[(2 - 2x_k)y_k - 2x_k z_k\bigr], \label{eq:qlog_y} \\
+  z_{k+1} &= -z_k e^{-2\beta} \nonumber \\
+          &\quad + e^{-\beta} r\bigl[(2 - 2x_k)z_k - 2x_k y_k - x_k\bigr], \label{eq:qlog_z}
 \end{align}
 initialized with $y_0 = 0.00125$, $z_0 = 0.00075$, and safeguard reset $x_{k+1} \leftarrow 0.013719$ if exact zero occurs. Iterating (\ref{eq:qlog_x})--(\ref{eq:qlog_z}) inside the same 50-digit \texttt{Decimal} context injects continuous higher-dimensional coupling while retaining deterministic repeatability.
 
@@ -236,10 +237,10 @@ From key $(x_0, r, s, \beta)$, independent permutation and diffusion streams are
 
 After FRQI gate modulation (\ref{eq:ry_mod}) and spatial scrambling $S_i = P'_{\pi(i)}$, Stage~3b applies \textbf{bidirectional CBC diffusion}. A single directional CBC pass leaves all indices preceding a flipped plaintext coordinate untouched---yielding $\approx 50\%$ average NPCR when the modified pixel maps near the midpoint $M/2$. Executing a \emph{forward} sweep ($i = 0 \to M-1$) followed by a \emph{backward} sweep ($i = M-1 \to 0$) closes the feedback loop across the entire image:
 \begin{align}
-  F_i &= \bigl((S_i + k_{1,i} + F_{i-1}) \bmod 256\bigr) \oplus k_{2,i}, \quad F_{-1} = \mathrm{IV}_1, \label{eq:cbc_fwd} \\
-  C_i &= \bigl((F_i + k_{3,i} + C_{i+1}) \bmod 256\bigr) \oplus k_{4,i}, \quad C_{M} = \mathrm{IV}_2. \label{eq:cbc_bwd}
+  F_i &= \bigl((S_i + k_{1,i} + F_{i-1}) \bmod 256\bigr) \oplus k_{2,i}, \label{eq:cbc_fwd} \\
+  C_i &= \bigl((F_i + k_{3,i} + C_{i+1}) \bmod 256\bigr) \oplus k_{4,i}, \label{eq:cbc_bwd}
 \end{align}
-Even a single-LSB flip at the final scan coordinate modifies $F_{M-1}$ and cascades backward through (\ref{eq:cbc_bwd}) all the way to $C_0$, ensuring full-frame differential avalanche~\cite{biham1991,wu2011}.
+seeded at boundaries $F_{-1} = \mathrm{IV}_1$ and $C_M = \mathrm{IV}_2$. Even a single-LSB flip at the final scan coordinate modifies $F_{M-1}$ and cascades backward through (\ref{eq:cbc_bwd}) all the way to $C_0$, ensuring full-frame differential avalanche~\cite{biham1991,wu2011}.
 
 \begin{table}[!t]
 \centering
@@ -296,37 +297,39 @@ Applying the inverse scatter bijection $P'_{\pi(i)} \leftarrow S_i$, subtracting
 \label{sec:metrics}
 All cryptographic metrics are computed deterministically over $128\times 128$ matrices ($M=16{,}384$) via \texttt{quantum\_\-crypto/\allowbreak metrics.py}:
 
-\begin{enumerate}
-  \item \textbf{Shannon Information Entropy:} Measuring intensity unpredictability across all $256$ levels with empirical frequency $p(l)$ via (\ref{eq:entropy}):
-  \begin{equation}
-    H(I) = -\sum_{l=0}^{255} p(l)\log_2 p(l), \qquad H_{\max} = 8.0\text{ bits}.
-    \label{eq:entropy}
-  \end{equation}
-  \item \textbf{Histogram Uniformity ($\chi^2$ Test):} Comparing empirical bin counts against ideal flat expectation $E = M/256 = 64.0$ via (\ref{eq:chi2}):
-  \begin{equation}
-    \chi^2 = \sum_{l=0}^{255}\frac{\bigl(\mathrm{count}(l)-E\bigr)^2}{E}, \qquad \chi^2_{0.05,\,255} = 293.25.
-    \label{eq:chi2}
-  \end{equation}
-  Uniformity holds ($\alpha=0.05$) whenever $\chi^2 \le 293.25$.
-  \item \textbf{Adjacent-Pixel Pearson Correlation ($r_{xy}$):} Evaluated separately across Horizontal, Vertical, and Diagonal neighbor pairs $\{(x_t, y_t)\}_{t=1}^K$ via (\ref{eq:pearson}):
-  \begin{equation}
-    r_{xy} = \frac{\sum_{t=1}^K (x_t - \bar{x})(y_t - \bar{y})}{\sqrt{\sum_{t=1}^K (x_t - \bar{x})^2}\sqrt{\sum_{t=1}^K (y_t - \bar{y})^2}}.
-    \label{eq:pearson}
-  \end{equation}
-  \item \textbf{Differential Resistance (NPCR and UACI)~\cite{wu2011}:} Comparing ciphertexts $C_1, C_2$ generated before and after flipping 1 LSB at a single plaintext pixel via (\ref{eq:npcr})--(\ref{eq:uaci}):
-  \begin{align}
-    \mathrm{NPCR} &= \frac{100\%}{M}\sum_{i=0}^{M-1}\mathbb{I}[C_1(i) \neq C_2(i)], \label{eq:npcr} \\
-    \mathrm{UACI} &= \frac{100\%}{M}\sum_{i=0}^{M-1}\frac{|C_1(i) - C_2(i)|}{255}. \label{eq:uaci}
-  \end{align}
-  For uniform 8-bit ciphertexts, theoretical targets are $\mathrm{NPCR} \approx 99.6094\%$ and $\mathrm{UACI} \approx 33.4635\%$.
-  \item \textbf{Fidelity Metrics (MSE, PSNR, SSIM)~\cite{wang2004}:} Assessing exact recovery or key-mismatch corruption between $P$ and $\hat{P}$ via (\ref{eq:mse})--(\ref{eq:ssim}):
-  \begin{align}
-    \mathrm{MSE} &= \frac{1}{M}\sum_{i=0}^{M-1}(P_i - \hat{P}_i)^2, \label{eq:mse} \\
-    \mathrm{PSNR} &= 10\log_{10}\!\left(\frac{255^2}{\mathrm{MSE}}\right), \label{eq:psnr} \\
-    \mathrm{SSIM}(x,y) &= \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}, \label{eq:ssim}
-  \end{align}
-  with stability constants $C_1 = (0.01 \cdot 255)^2$ and $C_2 = (0.03 \cdot 255)^2$.
-\end{enumerate}
+\smallskip\noindent\textbf{1) Shannon Information Entropy:} Measuring intensity unpredictability across all $256$ levels with empirical frequency $p(l)$ via (\ref{eq:entropy}), where ideal randomness gives $H_{\max} = 8.0$~bits:
+\begin{equation}
+  H(I) = -\sum_{l=0}^{255} p(l)\log_2 p(l).
+  \label{eq:entropy}
+\end{equation}
+
+\smallskip\noindent\textbf{2) Histogram Uniformity ($\chi^2$ Test):} Comparing empirical bin counts against ideal flat expectation $E = M/256 = 64.0$ via (\ref{eq:chi2}):
+\begin{equation}
+  \chi^2 = \sum_{l=0}^{255}\frac{\bigl(\mathrm{count}(l)-E\bigr)^2}{E}.
+  \label{eq:chi2}
+\end{equation}
+Uniformity passes at significance $\alpha=0.05$ whenever $\chi^2 \le \chi^2_{0.05,\,255} = 293.25$.
+
+\smallskip\noindent\textbf{3) Adjacent-Pixel Pearson Correlation ($r_{xy}$):} Evaluated separately across Horizontal, Vertical, and Diagonal neighbor pairs $\{(x_t, y_t)\}_{t=1}^K$ via (\ref{eq:pearson}):
+\begin{equation}
+  r_{xy} = \frac{\sum_{t=1}^K (x_t - \bar{x})(y_t - \bar{y})}{\sqrt{\sum_{t=1}^K (x_t - \bar{x})^2 \sum_{t=1}^K (y_t - \bar{y})^2}}.
+  \label{eq:pearson}
+\end{equation}
+
+\smallskip\noindent\textbf{4) Differential Resistance (NPCR and UACI)~\cite{wu2011}:} Comparing ciphertexts $C_1, C_2$ generated before and after flipping 1 LSB at a single plaintext pixel via (\ref{eq:npcr})--(\ref{eq:uaci}):
+\begin{align}
+  \mathrm{NPCR} &= \frac{100\%}{M}\sum_{i=0}^{M-1}\mathbb{I}[C_1(i) \neq C_2(i)], \label{eq:npcr} \\
+  \mathrm{UACI} &= \frac{100\%}{M}\sum_{i=0}^{M-1}\frac{|C_1(i) - C_2(i)|}{255}. \label{eq:uaci}
+\end{align}
+For uniform 8-bit ciphertexts, theoretical targets are $\mathrm{NPCR} \approx 99.6094\%$ and $\mathrm{UACI} \approx 33.4635\%$.
+
+\smallskip\noindent\textbf{5) Fidelity Metrics (MSE, PSNR, SSIM)~\cite{wang2004}:} Assessing exact recovery or key-mismatch corruption between $P$ and $\hat{P}$ via (\ref{eq:mse})--(\ref{eq:ssim}):
+\begin{align}
+  \mathrm{MSE} &= \frac{1}{M}\sum_{i=0}^{M-1}(P_i - \hat{P}_i)^2, \label{eq:mse} \\
+  \mathrm{PSNR} &= 10\log_{10}\!\left(\frac{255^2}{\mathrm{MSE}}\right), \label{eq:psnr} \\
+  \mathrm{SSIM}(x,y) &= \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}, \label{eq:ssim}
+\end{align}
+with stability constants $C_1 = (0.01 \cdot 255)^2$ and $C_2 = (0.03 \cdot 255)^2$.
 
 Experiments run under baseline key $(x_0=0.5,\, r=3.99,\, s=42,\, \beta=4.5)$ on \emph{Cameraman}, followed by wrong-key perturbations ($\Delta x_0 = 10^{-10}$, $\Delta r = 10^{-10}$, $s=43$), a 10-point $r$-sweep ($2.800 \le r \le 3.999$), 1-LSB differential testing, and cross-dataset evaluation over five standard benchmarks (\emph{Cameraman}, \emph{Astronaut}, \emph{Coins}, \emph{Chelsea}, and \emph{Mandala}).
 
