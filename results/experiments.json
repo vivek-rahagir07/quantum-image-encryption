@@ -1,0 +1,245 @@
+{
+  "sample_image": "cameraman",
+  "image_shape": [
+    128,
+    128
+  ],
+  "frqi_max_norm_error": 2.220446049250313e-16,
+  "plaintext_metrics": {
+    "entropy": 7.070585695113909,
+    "uniformity": {
+      "chi_square": 25365.78125,
+      "expected_bin_count": 64.0,
+      "histogram_std": 79.63319227872257,
+      "passes_alpha_0_05": false
+    },
+    "correlation": {
+      "horizontal": 0.9517980940788361,
+      "vertical": 0.9698050586531574,
+      "diagonal": 0.9320321182122584,
+      "mean_abs": 0.9512117569814172
+    }
+  },
+  "cipher_metrics": {
+    "entropy": 7.987943263542755,
+    "uniformity": {
+      "chi_square": 275.8125,
+      "expected_bin_count": 64.0,
+      "histogram_std": 8.303801840121187,
+      "passes_alpha_0_05": true
+    },
+    "correlation": {
+      "horizontal": 0.006360207743710859,
+      "vertical": -0.014185065294166428,
+      "diagonal": 0.00898588086019933,
+      "mean_abs": 0.00984371796602554
+    },
+    "time_ms": 103.81512495223433
+  },
+  "experiments": {
+    "correct_key": {
+      "mse": 0.0,
+      "psnr": "inf",
+      "ssim": 1.0,
+      "exact_match": true,
+      "matching_pixels_pct": 100.0,
+      "time_ms": 106.41262494027615
+    },
+    "wrong_x0_plus_1e_10": {
+      "mse": 10689.105651855469,
+      "psnr": 7.841389911794877,
+      "ssim": 0.006202747884719749,
+      "exact_match": false,
+      "matching_pixels_pct": 0.482177734375,
+      "time_ms": 101.50029102806002
+    },
+    "wrong_r_plus_1e_10": {
+      "mse": 10879.159484863281,
+      "psnr": 7.7648501745303555,
+      "ssim": 0.002677235588103508,
+      "exact_match": false,
+      "matching_pixels_pct": 0.390625,
+      "time_ms": 104.98604201711714
+    },
+    "different_seed_43": {
+      "mse": 10885.548461914062,
+      "psnr": 7.762300452692006,
+      "ssim": 0.0050434722306965515,
+      "exact_match": false,
+      "matching_pixels_pct": 0.360107421875,
+      "time_ms": 99.25862494856119
+    },
+    "one_pixel_change": {
+      "npcr": 99.7314453125,
+      "uaci": 33.05996763939951
+    },
+    "parameter_sweep": [
+      {
+        "r": 2.8,
+        "lyapunov": -0.2231435513142069,
+        "keystream_entropy": -0.0,
+        "permuted_corr": 0.9128165670601289,
+        "entropy": 7.988040903712502,
+        "chi_square": 270.96875,
+        "passes_chi2": true,
+        "corr_h": -0.003887285578067099,
+        "corr_v": -0.003081619274621121,
+        "corr_d": -0.010389805912362667,
+        "corr_mean_abs": 0.005786236921683629,
+        "time_ms": 82.5878749601543
+      },
+      {
+        "r": 3.2,
+        "lyapunov": -0.9162907318741482,
+        "keystream_entropy": 1.0,
+        "permuted_corr": 0.8808432182275515,
+        "entropy": 7.988815482869905,
+        "chi_square": 252.90625,
+        "passes_chi2": true,
+        "corr_h": 0.0070893771929408655,
+        "corr_v": 0.004306155718607052,
+        "corr_d": -0.006832355269952794,
+        "corr_mean_abs": 0.006075962727166904,
+        "time_ms": 90.52966593299061
+      },
+      {
+        "r": 3.5,
+        "lyapunov": -0.8725073457794382,
+        "keystream_entropy": 2.0,
+        "permuted_corr": 0.6418996244797562,
+        "entropy": 7.989115667850786,
+        "chi_square": 248.09375,
+        "passes_chi2": true,
+        "corr_h": -0.0005893251356603153,
+        "corr_v": -0.012047620810780119,
+        "corr_d": -0.005799303748066579,
+        "corr_mean_abs": 0.006145416564835671,
+        "time_ms": 92.90083299856633
+      },
+      {
+        "r": 3.6,
+        "lyapunov": 0.18867745613315326,
+        "keystream_entropy": 7.9526057785938,
+        "permuted_corr": 0.005898223102153425,
+        "entropy": 7.989352916622882,
+        "chi_square": 239.875,
+        "passes_chi2": true,
+        "corr_h": 0.013056560192457971,
+        "corr_v": -0.004898087031056876,
+        "corr_d": -0.0065792144478798355,
+        "corr_mean_abs": 0.008177953890464893,
+        "time_ms": 94.53800006303936
+      },
+      {
+        "r": 3.7,
+        "lyapunov": 0.3600686455576934,
+        "keystream_entropy": 7.9560851387541405,
+        "permuted_corr": 0.006514593700906354,
+        "entropy": 7.98870166910559,
+        "chi_square": 256.8125,
+        "passes_chi2": true,
+        "corr_h": -0.008263268914022442,
+        "corr_v": 0.004286978690532673,
+        "corr_d": -0.016268360996847225,
+        "corr_mean_abs": 0.009606202867134114,
+        "time_ms": 94.85858399420977
+      },
+      {
+        "r": 3.8,
+        "lyapunov": 0.4302506549835267,
+        "keystream_entropy": 7.959504176740655,
+        "permuted_corr": 0.007248554284952364,
+        "entropy": 7.988154039928631,
+        "chi_square": 267.65625,
+        "passes_chi2": true,
+        "corr_h": 0.0017598944728675712,
+        "corr_v": -0.008085282245103997,
+        "corr_d": 0.0030321231245773444,
+        "corr_mean_abs": 0.004292433280849638,
+        "time_ms": 96.49091598112136
+      },
+      {
+        "r": 3.9,
+        "lyapunov": 0.4995375698081347,
+        "keystream_entropy": 7.951680512966291,
+        "permuted_corr": 0.009433969336750078,
+        "entropy": 7.989477817175478,
+        "chi_square": 238.84375,
+        "passes_chi2": true,
+        "corr_h": 0.0024301054194135743,
+        "corr_v": 0.007311964781650436,
+        "corr_d": -0.0029128088951741486,
+        "corr_mean_abs": 0.004218293032079387,
+        "time_ms": 97.01412508729845
+      },
+      {
+        "r": 3.95,
+        "lyapunov": 0.5795005250107269,
+        "keystream_entropy": 7.950174579829852,
+        "permuted_corr": 0.014589109153456454,
+        "entropy": 7.989648627157175,
+        "chi_square": 236.3125,
+        "passes_chi2": true,
+        "corr_h": 0.014997046572969651,
+        "corr_v": -0.008142280062669087,
+        "corr_d": -0.0009540939705663024,
+        "corr_mean_abs": 0.008031140202068347,
+        "time_ms": 99.68879190273583
+      },
+      {
+        "r": 3.99,
+        "lyapunov": 0.647575081094794,
+        "keystream_entropy": 7.955980523155686,
+        "permuted_corr": 0.005549702654483515,
+        "entropy": 7.987943263542755,
+        "chi_square": 275.8125,
+        "passes_chi2": true,
+        "corr_h": 0.006360207743710859,
+        "corr_v": -0.014185065294166428,
+        "corr_d": 0.00898588086019933,
+        "corr_mean_abs": 0.00984371796602554,
+        "time_ms": 161.71799995936453
+      },
+      {
+        "r": 3.999,
+        "lyapunov": 0.6806792959360443,
+        "keystream_entropy": 7.955057650342463,
+        "permuted_corr": 0.008271545924549272,
+        "entropy": 7.98829574570834,
+        "chi_square": 267.78125,
+        "passes_chi2": true,
+        "corr_h": 0.019446733493074988,
+        "corr_v": -0.007695653753460609,
+        "corr_d": -0.011154376852466194,
+        "corr_mean_abs": 0.012765588033000597,
+        "time_ms": 98.16699998918921
+      }
+    ]
+  },
+  "quantum_logistic_mode": {
+    "cipher_metrics": {
+      "entropy": 7.987504098225381,
+      "uniformity": {
+        "chi_square": 281.0,
+        "expected_bin_count": 64.0,
+        "histogram_std": 8.381527307120106,
+        "passes_alpha_0_05": true
+      },
+      "correlation": {
+        "horizontal": 0.01287110124677387,
+        "vertical": 0.0012538384505433472,
+        "diagonal": -0.01274003262268836,
+        "mean_abs": 0.008954990773335192
+      },
+      "time_ms": 358.51283406373113
+    },
+    "recovery_metrics": {
+      "mse": 0.0,
+      "psnr": "inf",
+      "ssim": 1.0,
+      "exact_match": true,
+      "matching_pixels_pct": 100.0,
+      "time_ms": 350.33162496984005
+    }
+  }
+}

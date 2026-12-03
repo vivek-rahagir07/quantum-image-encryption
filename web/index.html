@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Quantum FRQI Chaos Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to workspace</a>
+
+  <header class="topbar">
+    <canvas id="quantum-bg-canvas" aria-hidden="true"></canvas>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22">
+            <circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2" />
+            <ellipse cx="14" cy="14" rx="10.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-25 14 14)" />
+            <circle cx="14" cy="14" r="2.4" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <h1>Quantum Image Encryption Lab</h1>
+          <p class="subtitle">FRQI Qubit Encoding + Logistic Quantum Chaos · Wang et al. (2022)</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="status-pill" id="engine-status" role="status" aria-live="polite">Ready · 128×128</span>
+        <button type="button" id="motion-toggle-btn" class="ghost-btn compact-btn">
+          <span class="btn-icon" aria-hidden="true">⏸</span>
+          <span class="btn-label">Pause Motion</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace-shell">
+    <!-- Left Sidebar: Clean, Organized Controls -->
+    <aside class="sidebar" aria-label="Simulation controls">
+      <section class="side-block">
+        <h2>Image Input</h2>
+        <div class="field">
+          <label for="sample-select">Benchmark (128×128)</label>
+          <select id="sample-select">
+            <option value="cameraman">Cameraman</option>
+            <option value="astronaut">Astronaut</option>
+            <option value="coins">Coins</option>
+            <option value="chelsea">Chelsea</option>
+            <option value="mandala">Quantum Mandala</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="image-upload">Custom Image</label>
+          <input type="file" id="image-upload" accept="image/*">
+        </div>
+      </section>
+
+      <section class="side-block">
+        <h2>Chaos &amp; Key</h2>
+        <div class="field">
+          <label for="chaos-mode">Dynamics</label>
+          <select id="chaos-mode">
+            <option value="logistic">1D Logistic Map</option>
+            <option value="quantum_logistic">3D Quantum Logistic Map</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="key-x0">x₀</label>
+            <input type="text" id="key-x0" value="0.5" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="key-r">r</label>
+            <input type="text" id="key-r" value="3.99" spellcheck="false">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="key-seed">Seed</label>
+            <input type="number" id="key-seed" value="42" step="1">
+          </div>
+          <div class="field">
+            <label for="anim-speed">Speed (<span id="speed-readout">1.0×</span>)</label>
+            <input type="range" id="anim-speed" min="0.5" max="2.5" step="0.25" value="1">
+          </div>
+        </div>
+      </section>
+
+      <section class="side-block actions-block">
+        <button type="button" id="run-animated-btn" class="primary-btn full-w">
+          <span aria-hidden="true">▶</span> Animate Pipeline
+        </button>
+        <div class="btn-pair">
+          <button type="button" id="run-instant-btn" class="secondary-btn">⚡ Instant</button>
+          <button type="button" id="reset-key-btn" class="ghost-btn">↺ Reset Key</button>
+        </div>
+      </section>
+
+      <section class="side-block">
+        <h2>Export</h2>
+        <div class="export-list">
+          <button type="button" id="dl-cipher-btn" class="ghost-btn compact-btn">↓ Cipher PNG</button>
+          <button type="button" id="dl-decrypted-btn" class="ghost-btn compact-btn">↓ Decrypted PNG</button>
+          <button type="button" id="export-json-btn" class="ghost-btn compact-btn">↓ Report JSON</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Focused Workspace -->
+    <main id="main-content" tabindex="-1" class="main-stage">
+      <div class="nav-strip">
+        <div role="tablist" aria-label="Simulation views" class="tablist">
+          <button type="button" role="tab" id="tab-pipeline" aria-selected="true" tabindex="0">Pipeline &amp; Qubit State</button>
+          <button type="button" role="tab" id="tab-sensitivity" aria-selected="false" tabindex="-1">Key Sensitivity &amp; Chaos</button>
+          <button type="button" role="tab" id="tab-avalanche" aria-selected="false" tabindex="-1">1-Pixel Avalanche &amp; r-Sweep</button>
+          <button type="button" role="tab" id="tab-diagnostics" aria-selected="false" tabindex="-1">Histograms, Correlation &amp; Table</button>
+        </div>
+        <div class="progress-inline">
+          <span id="pipeline-stage-label">Ready</span>
+          <progress id="pipeline-progress" max="100" value="100"></progress>
+        </div>
+      </div>
+
+      <!-- View 1: Pipeline & Qubit State -->
+      <div role="tabpanel" id="panel-pipeline" aria-labelledby="tab-pipeline">
+        <div class="panel-inner">
+          <section class="card">
+            <div class="card-head">
+              <h2>4-Stage Quantum-Chaotic Encryption &amp; Recovery</h2>
+              <span class="hint">Hover any pixel to inspect its FRQI qubit state</span>
+            </div>
+
+            <div class="pipeline-stages">
+              <article class="stage-card" data-stage="0">
+                <header><span class="num">1</span><h3>Prepared</h3></header>
+                <div class="canvas-frame">
+                  <canvas id="canvas-plain" width="128" height="128" class="pixel-canvas" aria-label="Prepared 128x128 grayscale image"></canvas>
+                </div>
+                <p class="stage-caption">128×128 · 8-bit</p>
+              </article>
+
+              <div class="arrow" aria-hidden="true">→</div>
+
+              <article class="stage-card" data-stage="1">
+                <header><span class="num">2</span><h3>FRQI θᵢ</h3></header>
+                <div class="canvas-frame">
+                  <canvas id="canvas-frqi" width="128" height="128" class="pixel-canvas" aria-label="FRQI angle encoding visualization"></canvas>
+                </div>
+                <p class="stage-caption">Pauli-X + R<sub>y</sub></p>
+              </article>
+
+              <div class="arrow" aria-hidden="true">→</div>
+
+              <article class="stage-card" data-stage="2">
+                <header><span class="num">3</span><h3>Permuted</h3></header>
+                <div class="canvas-frame">
+                  <canvas id="canvas-permuted" width="128" height="128" class="pixel-canvas" aria-label="Chaotically scrambled image"></canvas>
+                </div>
+                <p class="stage-caption">π(i) Scramble</p>
+              </article>
+
+              <div class="arrow" aria-hidden="true">→</div>
+
+              <article class="stage-card" data-stage="3">
+                <header><span class="num">4</span><h3>Cipher</h3></header>
+                <div class="canvas-frame">
+                  <canvas id="canvas-cipher" width="128" height="128" class="pixel-canvas" aria-label="Encrypted cipher image"></canvas>
+                </div>
+                <p class="stage-caption" id="cipher-quick-stat">H ≈ 7.99 bits</p>
+              </article>
+
+              <div class="arrow" aria-hidden="true">→</div>
+
+              <article class="stage-card" data-stage="4">
+                <header><span class="num">5</span><h3>Decrypted</h3></header>
+                <div class="canvas-frame">
+                  <canvas id="canvas-decrypted" width="128" height="128" class="pixel-canvas" aria-label="Decrypted recovered image"></canvas>
+                </div>
+                <p class="stage-caption" id="decrypt-quick-stat">MSE = 0 · SSIM = 1</p>
+              </article>
+            </div>
+          </section>
+
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head">
+                <h2>3D FRQI Qubit Bloch Sphere</h2>
+                <code id="inspector-coord" class="mono-tag">Pixel (64, 64)</code>
+              </div>
+              <div class="bloch-layout">
+                <canvas id="bloch-canvas" width="240" height="230" aria-label="Interactive 3D Bloch sphere for hovered pixel qubit"></canvas>
+                <div class="qubit-info">
+                  <div class="ket-box" id="ket-formula">|ψ⟩ = 0.707|0⟩ + 0.707|1⟩</div>
+                  <dl class="kv-list">
+                    <div><dt>Plaintext</dt><dd id="insp-plain">128 / 255</dd></div>
+                    <div><dt>FRQI Angle θ</dt><dd id="insp-theta">1.5770 rad</dd></div>
+                    <div><dt>P(|0⟩) / P(|1⟩)</dt><dd id="insp-probs">50.0% / 50.0%</dd></div>
+                    <div><dt>Cipher Byte</dt><dd id="insp-cipher">203</dd></div>
+                  </dl>
+                  <div class="prob-bars" aria-hidden="true">
+                    <div class="prob-row"><span>|0⟩</span><div class="bar-track"><div id="bar-p0" class="bar-fill cyan"></div></div></div>
+                    <div class="prob-row"><span>|1⟩</span><div class="bar-track"><div id="bar-p1" class="bar-fill violet"></div></div></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>Split-Wipe Comparator</h2>
+                <select id="wipe-mode" aria-label="Comparison layers">
+                  <option value="plain_cipher">Plain ↔ Cipher</option>
+                  <option value="plain_decrypted">Plain ↔ Decrypted</option>
+                  <option value="plain_frqi">Plain ↔ FRQI θ</option>
+                </select>
+              </div>
+              <div class="wipe-box">
+                <canvas id="wipe-canvas" width="230" height="230" aria-label="Interactive split-screen comparison canvas"></canvas>
+                <div class="wipe-controls">
+                  <input type="range" id="wipe-slider" min="0" max="100" value="50" aria-label="Split position">
+                  <span id="wipe-pct" class="mono-tag">50%</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Quantum-Inspired FRQI Circuit Diagram</h2>
+              <span class="hint">Live gate pulse synchronized with pipeline</span>
+            </div>
+            <canvas id="circuit-canvas" width="1060" height="114" aria-label="Animated FRQI quantum circuit diagram"></canvas>
+          </section>
+        </div>
+      </div>
+
+      <!-- View 2: Key Sensitivity & Chaos -->
+      <div role="tabpanel" id="panel-sensitivity" aria-labelledby="tab-sensitivity" hidden="until-found">
+        <div class="panel-inner">
+          <section class="card">
+            <div class="card-head">
+              <h2>Key Sensitivity Attack (4-Way Comparison)</h2>
+              <div class="inline-controls">
+                <label class="inline-label">
+                  Δx₀:
+                  <select id="custom-delta-select">
+                    <option value="1e-10">10⁻¹⁰</option>
+                    <option value="1e-12">10⁻¹²</option>
+                    <option value="1e-8">10⁻⁸</option>
+                    <option value="1e-5">10⁻⁵</option>
+                  </select>
+                </label>
+                <button type="button" id="rerun-sens-btn" class="primary-btn compact-btn">▶ Re-run</button>
+              </div>
+            </div>
+
+            <div class="quad-grid">
+              <article class="quad-card ok-card">
+                <header><h3>Correct Key</h3><span class="badge-ok">PASS</span></header>
+                <canvas id="sens-c-a" width="128" height="128" class="pixel-canvas"></canvas>
+                <p class="quad-met" id="met-a">—</p>
+              </article>
+              <article class="quad-card fail-card">
+                <header><h3 id="title-b">x₀ + 10⁻¹⁰</h3><span class="badge-fail">FAIL</span></header>
+                <canvas id="sens-c-b" width="128" height="128" class="pixel-canvas"></canvas>
+                <p class="quad-met" id="met-b">—</p>
+              </article>
+              <article class="quad-card fail-card">
+                <header><h3>r + 10⁻¹⁰</h3><span class="badge-fail">FAIL</span></header>
+                <canvas id="sens-c-c" width="128" height="128" class="pixel-canvas"></canvas>
+                <p class="quad-met" id="met-c">—</p>
+              </article>
+              <article class="quad-card fail-card">
+                <header><h3 id="title-d">Seed + 1</h3><span class="badge-fail">FAIL</span></header>
+                <canvas id="sens-c-d" width="128" height="128" class="pixel-canvas"></canvas>
+                <p class="quad-met" id="met-d">—</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Chaos Map Explorer</h2>
+              <div class="inline-controls">
+                <code id="chaos-lyapunov-badge" class="mono-tag">λ = +0.648</code>
+                <div class="seg-group">
+                  <button type="button" class="seg-btn active" data-chaosview="bifurcation">Bifurcation</button>
+                  <button type="button" class="seg-btn" data-chaosview="cobweb">Cobweb</button>
+                  <button type="button" class="seg-btn" data-chaosview="divergence">10⁻¹⁰ Divergence</button>
+                </div>
+              </div>
+            </div>
+            <canvas id="chaos-canvas" width="960" height="270" aria-label="Logistic chaos bifurcation, cobweb, and divergence visualization"></canvas>
+            <p class="hint" id="chaos-view-desc">Bifurcation across r ∈ [2.6, 4.0] with live r marker</p>
+          </section>
+        </div>
+      </div>
+
+      <!-- View 3: 1-Pixel Avalanche & r-Sweep -->
+      <div role="tabpanel" id="panel-avalanche" aria-labelledby="tab-avalanche" hidden="until-found">
+        <div class="panel-inner">
+          <section class="card">
+            <div class="card-head">
+              <h2>One-Pixel Differential Attack (NPCR &amp; UACI)</h2>
+              <div class="inline-controls">
+                <button type="button" id="flip-pixel-btn" class="primary-btn compact-btn">⚡ Flip (64,64) +1</button>
+                <button type="button" id="flip-random-btn" class="ghost-btn compact-btn">🎲 Random +1</button>
+              </div>
+            </div>
+
+            <div class="diff-layout">
+              <div class="diff-imgs">
+                <div class="mini-stage">
+                  <h3>Cipher C₁</h3>
+                  <canvas id="diff-c1" width="128" height="128" class="pixel-canvas"></canvas>
+                </div>
+                <div class="mini-stage">
+                  <h3 id="diff-c2-title">Cipher C₂ (+1 @ [64,64])</h3>
+                  <canvas id="diff-c2" width="128" height="128" class="pixel-canvas"></canvas>
+                </div>
+                <div class="mini-stage">
+                  <h3>|C₁ − C₂| Heatmap</h3>
+                  <canvas id="diff-map" width="128" height="128" class="pixel-canvas"></canvas>
+                </div>
+              </div>
+
+              <div class="kpi-col">
+                <div class="kpi-tile"><span>NPCR (Ideal 99.61%)</span><strong id="kpi-npcr">—</strong></div>
+                <div class="kpi-tile"><span>UACI (Ideal 33.46%)</span><strong id="kpi-uaci">—</strong></div>
+                <div class="kpi-tile"><span>Changed Pixels</span><strong id="kpi-changed">—</strong></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Logistic Parameter Sweep (r = 2.80 → 3.999)</h2>
+              <button type="button" id="run-sweep-btn" class="primary-btn compact-btn">▶ Run Sweep</button>
+            </div>
+            <canvas id="sweep-chart-canvas" width="960" height="270" aria-label="Parameter sweep chart"></canvas>
+            <div id="sweep-thumbs" class="sweep-thumbs" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- View 4: Histograms, Correlation & Table -->
+      <div role="tabpanel" id="panel-diagnostics" aria-labelledby="tab-diagnostics" hidden="until-found">
+        <div class="panel-inner">
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head">
+                <h2>Intensity Histograms</h2>
+                <span class="mono-tag" id="hist-chi-badge">χ² Uniformity</span>
+              </div>
+              <canvas id="hist-canvas" width="460" height="230" aria-label="Plaintext vs Cipher histogram"></canvas>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>Adjacent Pixel Correlation</h2>
+                <select id="corr-dir-select" aria-label="Correlation direction">
+                  <option value="horizontal">Horizontal (H)</option>
+                  <option value="vertical">Vertical (V)</option>
+                  <option value="diagonal">Diagonal (D)</option>
+                </select>
+              </div>
+              <canvas id="corr-canvas" width="460" height="230" aria-label="Adjacent pixel correlation scatter plot"></canvas>
+            </section>
+          </div>
+
+          <section class="card">
+            <div tabindex="0" role="region" aria-labelledby="results-table-caption" class="table-wrapper">
+              <table>
+                <caption id="results-table-caption">Quantitative Scorecard — Cipher Security &amp; Key Recovery</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Experiment / State</th>
+                    <th scope="col">Entropy (bits)</th>
+                    <th scope="col">Chi-Square χ²</th>
+                    <th scope="col">Corr (H / V / D)</th>
+                    <th scope="col">MSE / NPCR</th>
+                    <th scope="col">SSIM / UACI</th>
+                    <th scope="col">Outcome</th>
+                  </tr>
+                </thead>
+                <tbody id="results-tbody">
+                  <tr><th scope="row">Loading…</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script defer src="samples.js"></script>
+  <script defer src="crypto-engine.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
